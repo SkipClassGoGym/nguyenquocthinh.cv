@@ -22,6 +22,7 @@ The whole site is **one static HTML file**. It has no build step, no framework a
  Repo: github.com/SkipClassGoGym/nguyenquocthinh.cv
         ├── index.html   ← the entire site (HTML + CSS + JS)
         ├── CNAME        ← tells GitHub Pages the custom domain
+        ├── analytics/   ← /analytics → redirects to the GoatCounter dashboard
         └── README.md    ← this file
 ```
 
@@ -31,6 +32,7 @@ The whole site is **one static HTML file**. It has no build step, no framework a
 | DNS records | Ola.cv | same as above |
 | Hosting + HTTPS | GitHub Pages | `git push`, repo **Settings → Pages** or `gh api` |
 | Fonts | Google Fonts (Outfit, Share Tech Mono) | the `<link>` in `<head>` |
+| Analytics | GoatCounter (`nguyenquocthinh.goatcounter.com`) | https://nguyenquocthinh.cv/analytics (login required) |
 
 > **Do not delete the `CNAME` file.** Without it, GitHub Pages stops serving the custom domain.
 
@@ -134,6 +136,30 @@ Change one value and it updates everywhere.
 
 ---
 
+## 4b. Analytics
+
+**Open:** https://nguyenquocthinh.cv/analytics (redirects to the GoatCounter dashboard; only you can log in).
+
+GoatCounter is cookieless and stores no personal data, so the site needs no consent banner. You see **how many** people visit and **from where** (country, referrer such as Google or LinkedIn, browser, device, screen size), but **not who** they are.
+
+| Event name in the dashboard | Fired when someone… |
+|---|---|
+| *(page path `/`)* | opens the site |
+| `project-view: <title>` | switches to a project in the gallery (thumbnail or arrows) |
+| `project-link: <title>` | clicks "View project →" |
+| `contact: get-in-touch` | clicks the hero "Get in touch" button |
+| `contact: email` | clicks any email link |
+| `social: GitHub` / `social: LinkedIn` | clicks a social icon |
+| `cv-download` | clicks the CV button |
+| `link: <url>` | clicks any other external link |
+
+- Event names are built from the project `<h3>` titles automatically, so new projects and links need no extra code. The logic is the `Analytics events` block in the first `<script>`.
+- **Don't count your own visits:** open https://nguyenquocthinh.cv/#toggle-goatcounter once in each browser you use.
+- Local previews (`file://`, `localhost`) are never counted.
+- To switch provider, replace the `data-goatcounter` script tag at the end of `index.html` and the one-line `track()` function.
+
+---
+
 ## 5. Deploying
 
 ```bash
@@ -217,7 +243,7 @@ The single-file setup is deliberate: it is the fastest to load and the easiest t
 | Content changes often but layout doesn't | Move the projects and experience lists into `data.json` and render them with a small script, so edits never touch the HTML. |
 | A Vietnamese version | Add `vi/index.html` and a language toggle link, plus `<link rel="alternate" hreflang="vi">` tags. |
 | You want a contact form | Use a hosted form endpoint (e.g. Formspree), so you don't need a backend. |
-| You want visitor stats | Add a privacy-friendly script (Plausible, GoatCounter or Cloudflare Web Analytics): one `<script>` tag. |
+| GoatCounter's dashboard isn't enough (funnels, session replays) | Move to Umami or PostHog: swap the script tag and `track()`. |
 | Better search and sharing | Add an `og:image` (1200×630 PNG), `sitemap.xml`, `robots.txt`, and JSON-LD `Person` data in `<head>`. |
 | You need server code (AI demos, APIs) | Keep the site static. Host the demo separately (e.g. Hugging Face Spaces, Vercel or Cloud Run) on a subdomain such as `demo.nguyenquocthinh.cv` (a CNAME record in Ola.cv) and link to it. |
 

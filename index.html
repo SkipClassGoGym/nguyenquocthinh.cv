@@ -613,6 +613,22 @@
 <script>
   document.getElementById('y').textContent = new Date().getFullYear();
 
+  // Analytics events (GoatCounter, cookieless). Dashboard: /analytics
+  // Runs after the element's own click handler, so the gallery has already switched project.
+  const track = name => window.goatcounter?.count?.({ path: name, title: name, event: true });
+  document.addEventListener('click', e => {
+    const el = e.target.closest('a, button'); if (!el) return;
+    const href = el.getAttribute('href') || '';
+    const proj = el.closest('.proj')?.querySelector('h3')?.textContent.trim();
+    if (el.matches('[role="tab"], .arrows button')) track('project-view: ' + document.querySelector('.proj.on h3').textContent.trim());
+    else if (proj) track('project-link: ' + proj);
+    else if (href.startsWith('mailto:')) track('contact: email');
+    else if (href === '#contact') track('contact: get-in-touch');
+    else if (el.closest('.socials')) track('social: ' + el.getAttribute('aria-label'));
+    else if (el.title === 'Download CV') track('cv-download');
+    else if (/^https?:/.test(href)) track('link: ' + href);
+  });
+
   // Mobile menu
   const side = document.getElementById('side'), burger = document.querySelector('.burger');
   burger.onclick = () => burger.setAttribute('aria-expanded', side.classList.toggle('open'));
@@ -729,5 +745,7 @@
   }
   if (!calm) scramble(document.querySelector('.crumb'));
 </script>
+<!-- Analytics: GoatCounter (no cookies, no personal data). Skips localhost/file previews. -->
+<script data-goatcounter="https://nguyenquocthinh.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
