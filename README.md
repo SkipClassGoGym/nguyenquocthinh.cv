@@ -119,7 +119,7 @@ Change one value and it updates everywhere.
 |---|---|---|
 | Scanlines | `body::before` | `rgba(0,0,0,.14)`: higher = stronger lines |
 | Moving scan bar | `body::after` | Its alpha `.025`; speed in `scanbar 8s` |
-| Cursor glow | `.glow` | `380px` size, `.03` brightness |
+| Cursor light + click burst | `.glow` | 48px circle (same size as the cursor), brightness `.16`; held-down state `.glow.down`; click ring `burst .5s` grows to `scale(1.9)` |
 | Boot screen | `#boot` + JS `lines` | Total time `1300` ms in JS; shown once per browser session |
 | Glitch (name, project numbers) | `.glitch`, `@keyframes g1/g2` | `5s` cycle; glitching happens in the last ~15% of it |
 | Ticker | `.ticker div` | Speed `marquee 40s` |
@@ -128,7 +128,7 @@ Change one value and it updates everywhere.
 | Angled corners | `--cut: 14px` | `0` gives square corners |
 | Project scanner line | `.visual::after` | `opacity: .22`, speed `scanv 4.5s` |
 | Targeting reticle | `.reticle` | Size `150px` (`110px` on mobile); ring speeds `14s` / `3.5s`; lock-on `lock .9s`; follow lag `.08s` |
-| Cyber cursor | `cyber cursor` comment (`html` and `a, button` rules) | Inline SVGs, 48×48 (about 2× a normal cursor; browsers allow up to 128). Change `width`/`height` **and** the hotspot numbers after `)` together. Over project images the cursor is hidden and the reticle acts as the pointer. |
+| Cyber cursor | `cyber cursor` comment (`html` and `a, button` rules) | Inline SVGs, 48×48 (about 2× a normal cursor; browsers allow up to 128). Change `width`/`height` **and** the hotspot numbers after `)` together. Over project images the cursor is hidden and the reticle acts as the pointer. While the button is held, `html:active` / `a:active` swap in neon (blurred-glow) versions of both shapes. |
 
 **Readability rule:** effects sit *behind* or *beside* text, never on top of it at full strength. If you raise any brightness above, check that body text still reads easily.
 

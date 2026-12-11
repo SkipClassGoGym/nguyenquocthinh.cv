@@ -265,11 +265,22 @@
   @keyframes scanbar { to { transform: translateY(calc(100vh + 140px)); } }
   @keyframes flicker { 0%,100% { opacity: 1 } 91% { opacity: .75 } 92% { opacity: 1 } 96% { opacity: .6 } 97% { opacity: 1 } }
 
-  /* glow that follows the cursor */
+  /* cursor light: a cursor-sized (48px) circle that flashes neon on click */
   .glow {
-    position: fixed; inset: 0; pointer-events: none; z-index: 50;
-    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, -50%), rgba(45,226,230,.03), transparent 60%);
+    position: fixed; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%;
+    pointer-events: none; z-index: 150; transform: translate(-100px, -100px);
+    background: radial-gradient(circle, rgba(45,226,230,.16), transparent 70%);
+    transition: opacity .2s, background .2s, box-shadow .2s;
   }
+  .glow.hide { opacity: 0; }
+  .glow.down { background: radial-gradient(circle, rgba(45,226,230,.55), rgba(45,226,230,.12) 60%, transparent 72%); box-shadow: 0 0 18px 4px rgba(45,226,230,.45); }
+  .glow::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--neon);
+    box-shadow: 0 0 10px var(--neon), inset 0 0 8px var(--neon); opacity: 0;
+  }
+  .glow.click::after { animation: burst .5s ease-out; }
+  @keyframes burst { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
+  @media (pointer: coarse) { .glow { display: none; } }
 
   /* boot screen */
   #boot {
@@ -397,6 +408,12 @@
   }
   a, button, [role="tab"] {
     cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path d='M4 14V4h10M34 4h10v10M44 34v10H34M14 44H4V34' fill='none' stroke='%23f26457' stroke-width='2'/><circle cx='24' cy='24' r='10' fill='none' stroke='%232de2e6' stroke-width='1.5' stroke-dasharray='4 3'/><circle cx='24' cy='24' r='2.5' fill='%23f26457'/></svg>") 24 24, pointer;
+  }
+  html:active {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><defs><filter id='n' x='-50%25' y='-50%25' width='200%25' height='200%25'><feGaussianBlur stdDeviation='2' result='b'/><feMerge><feMergeNode in='b'/><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><g filter='url(%23n)'><path d='M4 4V38L13 30L19 44L25 41L19 28H31Z' fill='%23103a3b' stroke='%237ffcff' stroke-width='2.5'/><path d='M8 12V27' stroke='%23ff8a7f' stroke-width='2.5'/><path d='M35 34h8M39 30v8' stroke='%237ffcff' stroke-width='2'/></g></svg>") 4 4, auto;
+  }
+  a:active, button:active, [role="tab"]:active {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><defs><filter id='n' x='-50%25' y='-50%25' width='200%25' height='200%25'><feGaussianBlur stdDeviation='2' result='b'/><feMerge><feMergeNode in='b'/><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><g filter='url(%23n)'><path d='M6 14V6h8M34 6h8v8M42 34v8h-8M14 42H6V34' fill='none' stroke='%23ff8a7f' stroke-width='2.5'/><circle cx='24' cy='24' r='10' fill='none' stroke='%237ffcff' stroke-width='2'/><circle cx='24' cy='24' r='3' fill='%23ff8a7f'/></g></svg>") 24 24, pointer;
   }
   @media (pointer: fine) { .visual { cursor: none; } } /* the reticle is the cursor there */
   .reticle { transition-duration: .08s; }
@@ -657,11 +674,16 @@
     v.addEventListener('pointerleave', () => v.setAttribute('style', home));
   });
 
-  // Cursor glow
+  // Cursor light: follows the cursor body (arrow hotspot is its tip, so shift +20px; the link reticle is centred)
+  const glow = document.querySelector('.glow');
   addEventListener('pointermove', e => {
-    document.documentElement.style.setProperty('--mx', e.clientX + 'px');
-    document.documentElement.style.setProperty('--my', e.clientY + 'px');
+    const off = e.target.closest?.('a, button, [role="tab"]') ? 0 : 20;
+    glow.style.transform = `translate(${e.clientX + off}px, ${e.clientY + off}px)`;
+    glow.classList.toggle('hide', !!e.target.closest?.('.visual'));
   });
+  addEventListener('pointerdown', () => { glow.classList.remove('click'); void glow.offsetWidth; glow.classList.add('click', 'down'); });
+  addEventListener('pointerup', () => glow.classList.remove('down'));
+  glow.addEventListener('animationend', () => glow.classList.remove('click'));
 
   // Decode text effect: random glyphs settle into the real text
   function scramble(el) {
