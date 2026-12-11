@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nguyen Quoc Thinh — AI Engineer</title>
+<meta name="description" content="Nguyen Quoc Thinh — AI Engineer building LLM applications, retrieval systems and production machine learning.">
+<meta property="og:title" content="Nguyen Quoc Thinh — AI Engineer">
+<meta property="og:description" content="LLM applications, RAG, agents and production ML.">
+<meta property="og:url" content="https://nguyenquocthinh.cv">
+<meta name="theme-color" content="#1b1c1e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%23f26457'/><text x='16' y='21' font-family='sans-serif' font-size='13' font-weight='700' text-anchor='middle' fill='white'>QT</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #141516;
+    --panel: #232426;
+    --panel-2: #1b1c1e;
+    --line: #333436;
+    --text: #f4f4f5;
+    --muted: #8e8f93;
+    --dim: #5d5e62;
+    --accent: #f26457;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body {
+    font-family: "Outfit", system-ui, sans-serif;
+    background: radial-gradient(1200px 600px at 70% -10%, #2a2b2e 0%, var(--bg) 60%) fixed;
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: var(--accent); color: #fff; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+  .frame {
+    max-width: 1240px; margin: 32px auto; background: var(--panel-2);
+    border: 1px solid #000; border-radius: 18px; overflow: hidden;
+    box-shadow: 0 40px 120px rgba(0,0,0,.55);
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    display: grid; grid-template-columns: 160px 1fr auto; align-items: center; gap: 24px;
+    padding: 28px 48px; background: var(--panel);
+  }
+  .burger { width: 30px; display: grid; gap: 6px; background: none; border: 0; cursor: pointer; padding: 6px 0; }
+  .burger span { height: 2px; background: var(--text); display: block; }
+  .tagline { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+  .tagline svg { color: var(--accent); flex: none; }
+  .status { display: flex; align-items: center; gap: 18px; font-size: 13px; font-weight: 500; }
+  .pill { display: inline-flex; align-items: center; gap: 10px; }
+  .pill b {
+    width: 22px; height: 22px; border-radius: 50%; background: var(--accent);
+    display: grid; place-items: center; font-size: 11px;
+  }
+  .avatar {
+    position: relative; width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #4a4b4f, #2b2c2f); display: grid; place-items: center;
+    font-size: 12px; font-weight: 600; letter-spacing: .5px;
+  }
+  .avatar::after {
+    content: ""; position: absolute; top: 0; right: 0; width: 9px; height: 9px;
+    background: var(--accent); border-radius: 50%; border: 2px solid var(--panel);
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    display: grid; grid-template-columns: 160px 1fr auto; gap: 24px; align-items: center;
+    padding: 36px 48px 72px; background: var(--panel);
+  }
+  .crumb { font-size: 12px; font-weight: 600; line-height: 1.4; }
+  .crumb small { display: block; color: var(--dim); font-weight: 400; margin-top: 8px; }
+  h1 { font-size: clamp(40px, 5.4vw, 64px); font-weight: 400; line-height: 1.05; letter-spacing: -.5px; }
+  .meta { display: flex; align-items: center; gap: 14px; margin-top: 14px; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+  .dots i:last-child { background: none; border: 2px solid var(--accent); }
+  .cta { display: flex; align-items: center; gap: 28px; }
+  .avail { text-align: right; }
+  .avail strong { display: block; color: var(--accent); font-size: 20px; font-weight: 600; }
+  .avail span { font-size: 13px; color: var(--muted); }
+  .btn {
+    display: inline-block; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase; padding: 16px 34px; border-radius: 2px;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(242,100,87,.35); }
+  .circle {
+    width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--text);
+    display: grid; place-items: center; font-size: 11px; font-weight: 600; flex: none;
+    transition: background .2s, color .2s;
+  }
+  .circle:hover { background: var(--text); color: var(--panel); }
+  .divider { width: 1px; height: 56px; background: var(--line); }
+
+  /* ---------- Stage ---------- */
+  .stage { display: grid; grid-template-columns: 208px 1fr; position: relative; }
+  .side {
+    position: sticky; top: 0; align-self: start; height: 100vh; max-height: 100vh;
+    padding: 40px 0 32px 48px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .side nav { display: grid; gap: 6px; }
+  .side nav a { font-size: 13px; color: var(--muted); width: max-content; padding: 2px 0; position: relative; transition: color .2s; }
+  .side nav a:hover, .side nav a.active { color: var(--text); }
+  .side nav a.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent);
+    border-radius: 2px; transform: rotate(-1.5deg);
+  }
+  .socials { display: flex; gap: 10px; }
+  .socials a {
+    width: 38px; height: 38px; border-radius: 50%; background: #2c2d30; display: grid; place-items: center;
+    transition: background .2s;
+  }
+  .socials a:hover { background: var(--accent); }
+  .socials svg { width: 16px; height: 16px; fill: currentColor; }
+
+  main { min-width: 0; }
+  section { padding: 72px 48px 72px 0; position: relative; border-bottom: 1px solid #202123; }
+  section:last-child { border-bottom: 0; }
+  .eyebrow { font-size: 12px; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 18px; display: flex; align-items: center; gap: 14px; }
+  .eyebrow::before { content: ""; width: 28px; height: 1px; background: var(--accent); }
+  h2 { font-size: clamp(28px, 3.4vw, 40px); font-weight: 400; line-height: 1.15; margin-bottom: 28px; }
+  .ghost {
+    position: absolute; left: -40px; top: 50%; transform: translateY(-50%);
+    font-size: clamp(90px, 15vw, 200px); font-weight: 500; line-height: 1; white-space: nowrap;
+    color: rgba(255,255,255,.035); pointer-events: none; user-select: none; z-index: 0;
+  }
+  section > *:not(.ghost) { position: relative; z-index: 1; }
+
+  /* About */
+  .lead { font-size: clamp(18px, 2vw, 22px); font-weight: 300; color: #d6d6d8; max-width: 760px; }
+  .focus { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 44px; }
+  .card { background: var(--panel); border-radius: var(--radius); padding: 26px; border: 1px solid transparent; transition: border-color .2s, transform .2s; }
+  .card:hover { border-color: #3c3d40; transform: translateY(-3px); }
+  .card .n { font-size: 12px; color: var(--accent); font-weight: 600; }
+  .card h3 { font-size: 18px; font-weight: 500; margin: 10px 0 8px; }
+  .card p { font-size: 14px; color: var(--muted); }
+
+  /* Experience */
+  .timeline { list-style: none; }
+  .timeline li { display: grid; grid-template-columns: 170px 1fr; gap: 24px; padding: 26px 0; border-top: 1px solid var(--line); }
+  .timeline li:last-child { border-bottom: 1px solid var(--line); }
+  .when { font-size: 13px; color: var(--muted); padding-top: 4px; }
+  .timeline h3 { font-size: 20px; font-weight: 500; }
+  .timeline h3 span { color: var(--accent); }
+  .timeline p { color: var(--muted); font-size: 15px; margin-top: 6px; max-width: 680px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .tags span { font-size: 12px; padding: 5px 12px; border-radius: 99px; background: #2a2b2e; color: #c9c9cc; }
+
+  /* Projects gallery */
+  .gallery { display: grid; grid-template-columns: 1fr 88px; gap: 20px; }
+  .viewer { position: relative; border-radius: var(--radius); overflow: hidden; background: var(--panel); min-height: 420px; }
+  .proj { display: none; height: 100%; grid-template-columns: 1.1fr 1fr; }
+  .proj.on { display: grid; animation: fade .45s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+  .visual {
+    position: relative; min-height: 260px;
+    background:
+      radial-gradient(circle at var(--x, 35%) var(--y, 45%), rgba(242,100,87,.45), transparent 42%),
+      linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 28px 28px,
+      #18191b;
+    display: grid; place-items: center;
+  }
+  .visual span { font-size: 96px; font-weight: 300; color: rgba(255,255,255,.85); letter-spacing: -2px; }
+  .visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .info { padding: 36px; display: flex; flex-direction: column; justify-content: center; }
+  .info h3 { font-size: 26px; font-weight: 400; line-height: 1.2; }
+  .info p { color: var(--muted); font-size: 15px; margin: 12px 0 0; }
+  .info a.more { margin-top: 22px; font-size: 13px; font-weight: 600; color: var(--accent); width: max-content; }
+  .info a.more:hover { text-decoration: underline; }
+  .thumbs { display: grid; gap: 12px; align-content: start; }
+  .thumbs button {
+    height: 64px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; color: #fff;
+    background: radial-gradient(circle at 40% 40%, rgba(242,100,87,.35), transparent 60%), #2a2b2e;
+    font: 500 15px "Outfit", sans-serif; opacity: .55; transition: opacity .2s, border-color .2s;
+  }
+  .thumbs button:hover { opacity: .85; }
+  .thumbs button.on { border-color: var(--accent); opacity: 1; }
+  .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; }
+  .arrows { display: flex; align-items: center; gap: 18px; }
+  .arrows button {
+    width: 30px; height: 30px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
+    background: #3a3b3e; color: #fff; transition: background .2s;
+  }
+  .arrows button.next { background: #fff; color: #111; }
+  .arrows button:hover { background: var(--accent); color: #fff; }
+  .pips { display: flex; gap: 6px; }
+  .pips i { width: 4px; height: 4px; border-radius: 50%; background: var(--dim); }
+  .pips i.on { background: var(--accent); }
+  .count { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 12px; }
+  .count b { color: var(--accent); }
+  .count::before { content: ""; order: 1; width: 34px; height: 1px; background: var(--dim); }
+  .count em { order: 2; font-style: normal; }
+
+  /* Skills */
+  .skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .skills h3 { font-size: 13px; color: var(--muted); font-weight: 500; margin-bottom: 12px; }
+
+  /* Contact */
+  .contact h2 { font-size: clamp(34px, 5vw, 58px); max-width: 760px; }
+  .contact h2 span { color: var(--accent); }
+  .contact .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .contact .mail { font-size: clamp(18px, 2.2vw, 24px); border-bottom: 1px solid var(--dim); padding-bottom: 2px; transition: border-color .2s; }
+  .contact .mail:hover { border-color: var(--accent); }
+
+  footer { display: flex; justify-content: space-between; padding: 26px 48px; font-size: 12px; color: var(--dim); background: var(--panel); flex-wrap: wrap; gap: 10px; }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width: 900px) {
+    .frame { margin: 0; border-radius: 0; border: 0; }
+    .topbar { grid-template-columns: auto 1fr; padding: 20px 22px; }
+    .tagline { display: none; }
+    .status { justify-self: end; }
+    .hero { grid-template-columns: 1fr; padding: 16px 22px 44px; gap: 18px; }
+    .cta { justify-content: space-between; gap: 14px; }
+    .avail { text-align: left; }
+    .divider { display: none; }
+    .stage { grid-template-columns: 1fr; }
+    .side {
+      position: sticky; top: 0; z-index: 10; height: auto; max-height: none; padding: 0;
+      background: rgba(27,28,30,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+      display: none;
+    }
+    .side.open { display: block; }
+    .side nav { display: flex; overflow-x: auto; gap: 22px; padding: 14px 22px; }
+    .side .socials { display: none; }
+    section { padding: 52px 22px; }
+    .focus { grid-template-columns: 1fr; }
+    .timeline li { grid-template-columns: 1fr; gap: 4px; }
+    .gallery { grid-template-columns: 1fr; }
+    .thumbs { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+    .thumbs button { height: 48px; }
+    .proj.on { grid-template-columns: 1fr; }
+    .viewer { min-height: 0; }
+    .info { padding: 26px; }
+    .ghost { left: -10px; }
+    footer { padding: 22px; }
+  }
+  @media (min-width: 901px) { .burger { visibility: hidden; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="topbar">
+    <button class="burger" aria-label="Toggle menu" aria-expanded="false" aria-controls="side"><span></span><span></span><span></span></button>
+    <p class="tagline">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      Building LLM applications, retrieval systems &amp; AI agents…
+    </p>
+    <div class="status">
+      <span class="pill"><b>✓</b> Open to opportunities</span>
+      <span class="avatar" aria-hidden="true">QT</span>
+    </div>
+  </header>
+
+  <!-- ===================== HERO ===================== -->
+  <div class="hero">
+    <p class="crumb">AI Engineer<small>Vietnam</small></p> <!-- EDIT: city -->
+    <div>
+      <h1>Nguyen Quoc Thinh</h1>
+      <div class="meta">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span>LLMs · RAG · Agents · Machine Learning</span>
+      </div>
+    </div>
+    <div class="cta">
+      <div class="avail"><strong>Available</strong><span>Full-time · Freelance</span></div>
+      <a class="btn" href="#contact">Get in touch</a>
+      <span class="divider"></span>
+      <a class="circle" href="#" title="Download CV" aria-label="Download CV">CV</a> <!-- EDIT: link to your CV PDF, e.g. cv.pdf -->
+    </div>
+  </div>
+
+  <div class="stage">
+    <!-- ===================== SIDE NAV ===================== -->
+    <aside class="side" id="side">
+      <nav aria-label="Sections">
+        <a href="#about">About</a>
+        <a href="#experience">Experience</a>
+        <a href="#projects">Projects</a>
+        <a href="#skills">Skills</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <div class="socials">
+        <!-- EDIT: social links -->
+        <a href="https://github.com/" aria-label="GitHub" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.3 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg></a>
+        <a href="https://www.linkedin.com/" aria-label="LinkedIn" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M20.4 20.5h-3.6v-5.6c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9v5.7H9.3V9h3.4v1.6h.1c.5-.9 1.6-1.8 3.4-1.8 3.6 0 4.3 2.4 4.3 5.5v6.2ZM5.3 7.4a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2ZM7.1 20.5H3.5V9h3.6v11.5ZM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0Z"/></svg></a>
+      </div>
+    </aside>
+
+    <main>
+      <!-- ===================== ABOUT ===================== -->
+      <section id="about">
+        <span class="ghost" aria-hidden="true">Engineer</span>
+        <p class="eyebrow">About</p>
+        <h2>I turn large language models into<br>reliable, useful products.</h2>
+        <!-- EDIT: your own summary -->
+        <p class="lead">I'm an AI engineer focused on taking models from notebook to production — designing retrieval pipelines, building agentic workflows, evaluating model quality and shipping systems people actually use.</p>
+        <div class="focus">
+          <div class="card"><span class="n">01</span><h3>LLM applications</h3><p>Prompting, tool use, structured outputs and agent workflows built on modern foundation models.</p></div>
+          <div class="card"><span class="n">02</span><h3>Retrieval &amp; RAG</h3><p>Embeddings, vector search, chunking and re-ranking to ground answers in real data.</p></div>
+          <div class="card"><span class="n">03</span><h3>Production ML</h3><p>Evaluation, APIs, monitoring and deployment so models keep working after launch.</p></div>
+        </div>
+      </section>
+
+      <!-- ===================== EXPERIENCE ===================== -->
+      <section id="experience">
+        <p class="eyebrow">Experience</p>
+        <h2>Where I've worked</h2>
+        <!-- EDIT: one <li> per role, newest first -->
+        <ol class="timeline">
+          <li>
+            <span class="when">20XX — Present</span>
+            <div>
+              <h3>AI Engineer <span>@ Company</span></h3>
+              <p>What you built, the problem it solved and the impact it had.</p>
+              <div class="tags"><span>Python</span><span>LLMs</span><span>RAG</span></div>
+            </div>
+          </li>
+          <li>
+            <span class="when">20XX — 20XX</span>
+            <div>
+              <h3>Previous role <span>@ Company</span></h3>
+              <p>Key responsibilities and results.</p>
+              <div class="tags"><span>PyTorch</span><span>MLOps</span></div>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- ===================== PROJECTS ===================== -->
+      <section id="projects">
+        <span class="ghost" aria-hidden="true">Projects</span>
+        <p class="eyebrow">Projects</p>
+        <h2>Selected work</h2>
+        <div class="gallery">
+          <div class="viewer" aria-live="polite">
+            <!-- EDIT: one <article class="proj"> per project. Optional image: put <img src="..." alt=""> inside .visual -->
+            <article class="proj">
+              <div class="visual" style="--x:30%;--y:40%"><span>01</span></div>
+              <div class="info">
+                <h3>Project one</h3>
+                <p>Short description: what it does, the stack, and the result.</p>
+                <div class="tags"><span>LLM</span><span>RAG</span></div>
+                <a class="more" href="#">View project →</a>
+              </div>
+            </article>
+            <article class="proj">
+              <div class="visual" style="--x:65%;--y:35%"><span>02</span></div>
+              <div class="info">
+                <h3>Project two</h3>
+                <p>Short description: what it does, the stack, and the result.</p>
+                <div class="tags"><span>Agents</span><span>Python</span></div>
+                <a class="more" href="#">View project →</a>
+              </div>
+            </article>
+            <article class="proj">
+              <div class="visual" style="--x:45%;--y:65%"><span>03</span></div>
+              <div class="info">
+                <h3>Project three</h3>
+                <p>Short description: what it does, the stack, and the result.</p>
+                <div class="tags"><span>Computer vision</span></div>
+                <a class="more" href="#">View project →</a>
+              </div>
+            </article>
+            <article class="proj">
+              <div class="visual" style="--x:70%;--y:70%"><span>04</span></div>
+              <div class="info">
+                <h3>Project four</h3>
+                <p>Short description: what it does, the stack, and the result.</p>
+                <div class="tags"><span>MLOps</span></div>
+                <a class="more" href="#">View project →</a>
+              </div>
+            </article>
+          </div>
+          <div class="thumbs" role="tablist" aria-label="Projects"></div>
+        </div>
+        <div class="controls">
+          <div class="arrows">
+            <button class="prev" aria-label="Previous project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m15 18-6-6 6-6"/></svg></button>
+            <span class="pips"></span>
+            <button class="next" aria-label="Next project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+          <span class="count"><b>01</b><em>04</em></span>
+        </div>
+      </section>
+
+      <!-- ===================== SKILLS ===================== -->
+      <section id="skills">
+        <p class="eyebrow">Skills</p>
+        <h2>Toolbox</h2>
+        <!-- EDIT: your stack -->
+        <div class="skills">
+          <div class="card"><h3>Languages</h3><div class="tags"><span>Python</span><span>SQL</span><span>TypeScript</span></div></div>
+          <div class="card"><h3>ML &amp; LLM</h3><div class="tags"><span>PyTorch</span><span>Hugging Face</span><span>LangChain</span><span>LLM APIs</span></div></div>
+          <div class="card"><h3>Data &amp; retrieval</h3><div class="tags"><span>Vector DBs</span><span>Embeddings</span><span>PostgreSQL</span></div></div>
+          <div class="card"><h3>Infra</h3><div class="tags"><span>Docker</span><span>FastAPI</span><span>Cloud</span><span>CI/CD</span></div></div>
+        </div>
+      </section>
+
+      <!-- ===================== CONTACT ===================== -->
+      <section id="contact" class="contact">
+        <span class="ghost" aria-hidden="true">Hello</span>
+        <p class="eyebrow">Contact</p>
+        <h2>Let's build something <span>intelligent</span>.</h2>
+        <div class="row">
+          <a class="mail" href="mailto:you@example.com">you@example.com</a> <!-- EDIT: your email -->
+          <a class="btn" href="mailto:you@example.com">Say hello</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <span>© <span id="y"></span> Nguyen Quoc Thinh</span>
+    <span>nguyenquocthinh.cv</span>
+  </footer>
+</div>
+
+<script>
+  document.getElementById('y').textContent = new Date().getFullYear();
+
+  // Mobile menu
+  const side = document.getElementById('side'), burger = document.querySelector('.burger');
+  burger.onclick = () => burger.setAttribute('aria-expanded', side.classList.toggle('open'));
+
+  // Highlight the nav link of the section in view
+  const links = [...document.querySelectorAll('.side nav a')];
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) links.forEach(a => a.classList.toggle('active', a.hash === '#' + e.target.id));
+  }), { rootMargin: '-45% 0px -50% 0px' });
+  document.querySelectorAll('main section').forEach(s => io.observe(s));
+</script>
+<script>
+  // Projects gallery: thumbnails, pips and counter are built from the <article class="proj"> list
+  const projs = [...document.querySelectorAll('.proj')];
+  const thumbs = document.querySelector('.thumbs'), pips = document.querySelector('.pips');
+  const count = document.querySelector('.count');
+  const pad = n => String(n).padStart(2, '0');
+  let cur = 0;
+  projs.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.textContent = pad(i + 1);
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-label', p.querySelector('h3').textContent);
+    b.onclick = () => show(i);
+    thumbs.append(b);
+    pips.append(document.createElement('i'));
+  });
+  function show(i) {
+    cur = (i + projs.length) % projs.length;
+    projs.forEach((p, j) => p.classList.toggle('on', j === cur));
+    [...thumbs.children].forEach((b, j) => { b.classList.toggle('on', j === cur); b.setAttribute('aria-selected', j === cur); });
+    [...pips.children].forEach((d, j) => d.classList.toggle('on', j === cur));
+    count.innerHTML = `<b>${pad(cur + 1)}</b><em>${pad(projs.length)}</em>`;
+  }
+  document.querySelector('.prev').onclick = () => show(cur - 1);
+  document.querySelector('.next').onclick = () => show(cur + 1);
+  show(0);
+</script>
+</body>
+</html>
