@@ -391,6 +391,16 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (max-width: 900px) { .reticle { width: 110px; height: 110px; } .reticle b + b { inset: 20px; } }
 
+  /* cyber cursor: 2× normal size, native CSS so it never lags (hotspot = arrow tip / reticle centre) */
+  html {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path d='M4 4V38L13 30L19 44L25 41L19 28H31Z' fill='%230b0b0c' stroke='%232de2e6' stroke-width='2'/><path d='M8 12V27' stroke='%23f26457' stroke-width='2'/><path d='M35 34h8M39 30v8' stroke='%232de2e6' stroke-width='1.5' opacity='.7'/></svg>") 4 4, auto;
+  }
+  a, button, [role="tab"] {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path d='M4 14V4h10M34 4h10v10M44 34v10H34M14 44H4V34' fill='none' stroke='%23f26457' stroke-width='2'/><circle cx='24' cy='24' r='10' fill='none' stroke='%232de2e6' stroke-width='1.5' stroke-dasharray='4 3'/><circle cx='24' cy='24' r='2.5' fill='%23f26457'/></svg>") 24 24, pointer;
+  }
+  @media (pointer: fine) { .visual { cursor: none; } } /* the reticle is the cursor there */
+  .reticle { transition-duration: .08s; }
+
   /* scroll reveal */
   .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s ease; }
   .reveal.in { opacity: 1; transform: none; }
