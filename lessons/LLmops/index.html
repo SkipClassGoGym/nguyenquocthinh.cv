@@ -1,0 +1,1316 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLMOps · Vận hành ứng dụng LLM · Nguyen Quoc Thinh</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%23f26457'/><text x='16' y='21' font-family='sans-serif' font-size='13' font-weight='700' text-anchor='middle' fill='white'>QT</text></svg>">
+<link rel="canonical" href="https://nguyenquocthinh.cv/lessons/LLmops/">
+<meta name="description" content="Theo dấu một câu hỏi từ lúc bấm Gửi đến khi mô hình trả lời.">
+<meta property="og:title" content="LLMOps · Vận hành ứng dụng LLM">
+<meta property="og:description" content="Theo dấu một câu hỏi từ lúc bấm Gửi đến khi mô hình trả lời.">
+<meta property="og:url" content="https://nguyenquocthinh.cv/lessons/LLmops/">
+<script>// Apply the preference in <head> before painting the lesson.
+(() => {
+  const storageKey = 'interactive-lesson.theme.v1'
+  const system = matchMedia('(prefers-color-scheme: dark)')
+  const modes = [
+    ['light', 'Sáng', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>'],
+    ['dark', 'Tối', '<path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z"/>'],
+    ['auto', 'Tự động', '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/>']
+  ]
+  let preference = 'auto'
+  let buttons = []
+  function readMode(value) {
+    return modes.some(([id]) => id === value) ? value : 'auto'
+  }
+  try { preference = readMode(localStorage.getItem(storageKey)) } catch {}
+  function apply() {
+    const theme = preference === 'auto' ? (system.matches ? 'dark' : 'light') : preference
+    document.documentElement.dataset.theme = theme
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === preference))
+    }
+  }
+  apply()
+  system.addEventListener('change', apply)
+  window.addEventListener('storage', event => {
+    if (event.key === storageKey || event.key === null) {
+      preference = readMode(event.newValue)
+      apply()
+    }
+  })
+  document.addEventListener('DOMContentLoaded', () => {
+    const group = document.createElement('div')
+    group.className = 'theme-switch'
+    group.setAttribute('role','group')
+    group.setAttribute('aria-label','Giao diện bài học')
+    buttons = modes.map(([id, name, icon]) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.dataset.mode = id
+      b.title = id === 'auto' ? 'Tự động theo hệ thống' : 'Giao diện ' + name.toLowerCase()
+      b.setAttribute('aria-label', b.title)
+      b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">'+icon+'</svg><span>'+name+'</span>'
+      b.onclick = () => {
+        preference = id
+        apply()
+        try { localStorage.setItem(storageKey,id) } catch {}
+      }
+      group.append(b)
+      return b
+    })
+    document.querySelector('aside h2').before(group)
+    apply()
+  })
+})()</script><style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg: #f7f8fa; --bg-elev: #ffffff; --bg-elev-2: #f3f4f6;
+  --border: #e5e7eb; --border-hi: #d1d5db;
+  --text: #111827; --text-dim: #4b5563; --text-faint: #9ca3af;
+  --accent: #1b64da; --accent-soft: #eaf2ff;
+  --ok: #047857; --ok-bg: rgba(5,150,105,0.10);
+  --warn: #b45309; --warn-bg: rgba(217,119,6,0.10);
+  --danger: #b91c1c; --danger-bg: rgba(220,38,38,0.09);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.08);
+  --mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  --sans: 'Pretendard Variable','Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.65; display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-soft); }
+a { color: inherit; text-decoration: none; }
+
+#progress { position: fixed; top: 0; left: 0; height: 2px; width: 0; background: var(--text-dim); z-index: 100; transition: width 0.08s linear; }
+
+aside { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; background: var(--bg-elev); border-right: 1px solid var(--border); padding: 26px 18px; }
+aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-faint); margin-bottom: 14px; font-weight: 600; }
+aside nav { display: block; }
+aside a { color: var(--text-dim); text-decoration: none; font-size: 13.5px; display: block; padding: 7px 11px; border-radius: 6px; border-left: 2px solid transparent; transition: background 0.15s, color 0.15s; }
+aside a:hover { background: var(--bg-elev-2); color: var(--text); }
+aside a.current { background: var(--bg-elev-2); color: var(--text); border-left-color: var(--border-hi); }
+
+main { padding: 40px 56px 90px; max-width: 1080px; min-width: 0; }
+header.doc { margin-bottom: 40px; padding-bottom: 22px; border-bottom: 1px solid var(--border); }
+header.doc h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 10px; }
+header.doc .meta { font-size: 13px; color: var(--text-dim); font-family: var(--mono); line-height: 1.7; }
+header.doc .meta b { color: var(--text); }
+
+section.s { margin-bottom: 52px; scroll-margin-top: 22px; }
+section.s > h2 { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 12px; }
+
+.item { border-bottom: 1px solid var(--border); padding: 22px 0; }
+.item:last-child { border-bottom: none; }
+
+.item-body { color: var(--text-dim); font-size: 14.5px; line-height: 1.7; }
+.item-body b, .item-body strong { color: var(--text); font-weight: 600; }
+.item-body p { margin-bottom: 8px; } .item-body p:last-child { margin-bottom: 0; }
+.item-body ul, .item-body ol { margin: 6px 0 6px 20px; } .item-body li { margin-bottom: 5px; }
+.item-body code { background: var(--bg-elev-2); padding: 2px 5px; border-radius: 3px; font-family: var(--mono); font-size: 12.5px; color: var(--text); }
+.item-body pre { background: var(--bg-elev-2); padding: 12px; border-radius: 6px; margin: 8px 0; overflow-x: auto; font-family: var(--mono); font-size: 12px; line-height: 1.5; border: 1px solid var(--border); }
+
+.item-body table, table.tbl { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12.5px; }
+.item-body th, .item-body td, table.tbl th, table.tbl td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+.item-body th, table.tbl th { background: var(--bg-elev-2); font-weight: 600; color: var(--text); }
+td.c, .item-body td.c { text-align: center; font-weight: 700; }
+.ok-m { color: var(--ok); font-weight: 800; } .x-m { color: var(--danger); font-weight: 800; }
+.co-m { color: var(--warn); font-weight: 800; } .na-m { color: var(--text-faint); font-weight: 700; }
+
+.item-body details { margin: 10px 0 2px; border-top: 1px solid var(--border); padding-top: 8px; }
+.item-body summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); list-style: none; user-select: none; outline: none; }
+.item-body summary::-webkit-details-marker { display: none; }
+.item-body summary::before { content: '\25B6\00A0'; font-size: 10px; }
+.item-body details[open] summary::before { content: '\25BC\00A0'; }
+.item-body details > *:not(summary) { padding-top: 8px; }
+
+.cal { border-left: 2px solid var(--border-hi); padding: 2px 0 2px 14px; margin: 14px 0; font-size: 13.5px; line-height: 1.62; }
+.cal b { color: var(--text); }
+.cal.warn { border-left-color: var(--warn); } .cal.warn::before { content: '주의'; display:block; font-size:10.5px; font-weight:700; color: var(--warn); margin-bottom:3px; letter-spacing:.03em; }
+.cal.danger { border-left-color: var(--danger); } .cal.danger::before { content: '중요'; display:block; font-size:10.5px; font-weight:700; color: var(--danger); margin-bottom:3px; letter-spacing:.03em; }
+.cal.ok { border-left-color: var(--border-hi); } .cal.ok::before { content: '정리'; display:block; font-size:10.5px; font-weight:700; color: var(--text-faint); margin-bottom:3px; letter-spacing:.03em; }
+
+.item-glossary { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+.item-glossary::before { content: '용어'; display: block; font-size: 11px; font-weight: 700; color: var(--text-faint); margin-bottom: 8px; letter-spacing: 0.03em; }
+.item-glossary dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 13px; }
+.item-glossary dt { font-weight: 700; color: var(--text); white-space: nowrap; padding-top: 2px; }
+.item-glossary dd { color: var(--text-dim); line-height: 1.55; }
+
+footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-faint); line-height: 1.7; }
+footer b { color: var(--text-dim); }
+
+@media (max-width: 900px) {
+  body { grid-template-columns: 1fr; }
+  aside { position: static; max-height: none; }
+  main { padding: 24px 20px 60px; }
+  .item-glossary dl { grid-template-columns: 1fr; gap: 2px 0; }
+  .item-glossary dt { padding-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce){ * { transition: none !important; scroll-behavior: auto; } }
+:root{--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,monospace;--accent:#096f67;--text:#182a35;--text-dim:#354854;--text-faint:#536573;--border:#dce4e7;--bg:white;--accent-soft:#daf1ec}
+#progress{background:var(--accent)}
+body{grid-template-columns:256px minmax(0,1fr)}
+aside{background:#f7f9fa;padding:40px 16px 24px;height:100vh}
+.brand{font-size:21px;font-weight:750;margin:0 12px 40px;letter-spacing:-.6px}
+.brand span{color:var(--accent);padding:0 4px}
+aside h2{margin:0 12px 16px}
+aside a{font-size:14px;padding:10px 12px;margin:4px 0;display:flex;align-items:center;gap:12px}
+aside a span,.kicker,.top{font-size:12px;font-weight:600;color:#576b78;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+aside a.current{background:#e5f2ef;color:#075d56;border-color:var(--accent);font-weight:650}
+aside a.current span{color:inherit}
+.book{margin:32px 0 8px;width:100%;display:flex;justify-content:space-between}
+#qStat{font-size:13px;color:var(--text-faint);padding:8px}
+main{padding:40px clamp(32px,5vw,88px) 96px;max-width:1240px}
+header.doc{margin-bottom:24px;padding-bottom:24px}
+header.doc h1{font-size:clamp(28px,3.1vw,40px);line-height:1.22;margin:20px 0 8px;letter-spacing:-.035em}
+header.doc .meta{font:16px/1.5 var(--sans);color:var(--text-faint)}
+.top span+span{font-weight:400;font-size:14px;letter-spacing:0}
+section.s{margin-bottom:56px;scroll-margin-top:16px}
+section.s+section.s{border-top:1px solid var(--border);padding-top:32px}
+section.s>h2{font-size:26px;line-height:1.3;margin:8px 0 12px;letter-spacing:-.02em}
+.item-body{font-size:16px;line-height:1.65}
+.item-body p{max-width:81ch;margin:0 0 16px}
+h3{margin:28px 0 12px;line-height:1.35;font-size:20px;color:var(--text)}
+.item-body details{margin:16px 0 0;padding-top:16px}
+.item-body summary{font-size:15px;line-height:1.6}
+.item-body pre{font-size:14px;padding:16px}
+.item-body table{font-size:14px;color:var(--text)}
+.item-body th,.item-body td{padding:12px 16px}
+.item-glossary:before{content:none}
+.cal.warn:before{content:"LƯU Ý"}
+.cal{font-size:15px}
+.row,.tabs,.legend,.stats{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.spread{justify-content:space-between}
+button,select{font:600 14px/1.4 var(--sans);cursor:pointer;padding:9px 14px;border:1px solid #cbd7db;background:white;color:var(--text-dim);border-radius:8px;transition:background .16s}
+button:hover:not(:disabled),select:hover{background:#eff4f5}
+button:disabled{opacity:.55;cursor:default}
+button.primary,.tabs button[aria-pressed=true],.answer[aria-pressed=true]{background:#116e68;color:white;border-color:#116e68}
+button.primary:hover:not(:disabled){background:#07544e}
+button.slideLink{border:0;font-size:13px;color:var(--accent);padding:4px 8px}
+.tabs{gap:4px;background:#f2f5f6;border-radius:10px;padding:4px}
+.tabs button{padding:8px 14px;background:none;border:0}
+.tabs button:hover:not([aria-pressed=true]){background:#e1e8eb}
+:focus-visible,.item-body summary:focus-visible{outline:3px solid #bc5d1b;outline-offset:3px}
+.lab{padding:24px;margin:24px 0 12px;border:1px solid #cedbde;border-radius:16px;min-width:0}
+.legend,.note,label,.stats small{font-size:14px;color:var(--text-faint)}
+.legend{gap:8px;font-size:13px}
+i{display:inline-block;width:12px;height:12px;border-radius:3px;background:#64bdb6}
+i.orange{background:#ed9143}
+svg{display:block;width:100%;font-family:var(--sans)}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);padding-top:16px;border-top:1px solid var(--border);gap:0}
+.stats>div{padding:0 16px;border-left:1px solid var(--border)}
+.stats>div:first-child{padding-left:0;border:none}
+.stats strong{display:block;font-size:24px;font-weight:650;letter-spacing:-.02em;line-height:1.35;font-variant-numeric:tabular-nums}
+.stats small{display:block}
+.formula{font:600 21px/1.6 var(--mono);letter-spacing:-.02em;margin:16px 0;border-left:3px solid var(--accent);padding:8px 16px}
+.split{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;margin-top:24px}
+.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin:24px 0 0}
+.fields.two{grid-template-columns:1fr 1fr}
+.fields select{display:block;margin-top:8px;width:100%}
+label{font-weight:600}
+output{color:var(--accent);font-weight:700;font-size:17px;margin-left:8px}
+input{accent-color:var(--accent);cursor:pointer}
+input[type=range]{width:100%;display:block;margin:12px 0 20px;height:24px}
+input[type=checkbox]{width:16px;height:16px;vertical-align:-3px}
+.scroll{overflow:auto}
+.bar{display:grid;grid-template-columns:86px 1fr 100px;gap:8px;font-size:14px;align-items:center;margin:16px 0}
+.bar div{background:#f0f4f5;border-radius:4px}
+.bar span{display:block;background:#57aca5;height:24px;border-radius:4px}
+.bar b{text-align:right}
+
+.refs{margin:16px 0}
+.refs a,#quiz a{text-decoration:underline;color:var(--accent)}
+
+#plot{margin:16px 0}
+#plot svg{touch-action:pan-y;cursor:crosshair}
+
+#quiz h3{margin-top:12px}
+#quiz .choice{display:flex;align-items:baseline;text-align:left;gap:16px;width:100%;margin-top:8px;padding:12px 16px;font-weight:400;font-size:16px;opacity:1}
+.choice.good{border-color:#167968;color:#076456;background:#f2faf8}
+.choice.bad{border-color:#bc4231;color:#a13122}
+#quiz>.row{margin-top:20px}
+dialog{border:0;border-radius:12px;margin:auto;padding:16px;width:min(1250px,96vw);color:var(--text)}
+dialog::backdrop{background:#102733bf}
+dialog img{width:100%;max-height:calc(95dvh - 144px);object-fit:contain;margin:12px 0}
+#page{padding:8px}
+@media(max-width:1080px){body{grid-template-columns:224px minmax(0,1fr)}main{padding:32px}aside{padding:32px 8px}aside a{gap:8px}.lab{padding:16px}}
+@media(max-width:900px){body{display:block}aside{height:auto;position:sticky;z-index:10;overflow:hidden;border-bottom:1px solid var(--border);padding:8px}aside nav{display:flex;overflow:auto;scrollbar-width:none}aside nav a{flex-shrink:0;padding:8px;margin:0 4px}.brand,aside h2,.book,#qStat{display:none}main{padding:24px}section.s{scroll-margin-top:64px}}
+@media(max-width:650px){main{padding:20px 16px}section.s>h2{font-size:23px}.top{gap:4px}.top span+span{font-size:12px}.lab{padding:12px;margin:16px 0}.tabs{gap:2px}.tabs button{font-size:13px;padding:9px}.stats small{font-size:12px}.stats>div{padding:0 6px}.stats>div:last-child{padding-right:0}.fields{grid-template-columns:1fr 1fr;gap:16px}.split{grid-template-columns:1fr;gap:8px}.split svg{max-height:220px}.formula{font-size:17px}.bar{grid-template-columns:60px 1fr 82px;font-size:12px}dialog{padding:8px}dialog .row{gap:4px}button{padding:8px 10px}.item-body td,.item-body th{padding:8px}.kicker{font-size:11px}.note{font-size:13px}}
+@media print{body{display:block}aside,dialog,#progress{display:none}.lab{break-inside:avoid}main{padding:0}}
+
+
+@media(max-width:650px){header.doc h1{text-wrap:balance}.stats>div{min-width:0}.stats strong{font-size:clamp(14px,4vw,17px)}.item-body pre{white-space:pre;font-size:13px}.item-body .formula{overflow-wrap:anywhere}#reader b{font-size:14px}#reader button{font-size:13px}#reader select{padding:6px}#reader label{font-size:12px}}
+
+.cal.warn:before{content:"L?U ?"}
+.cal.danger:before{content:"QUAN TR?NG"}
+.cal.ok:before{content:"GHI NH?"}
+.item-glossary:before{content:none}
+.lab img,figure img{display:block;max-width:100%;height:auto}
+.lab figure,.lab .diagram{margin:12px 0}
+.diagram svg{max-height:320px}
+.plot{cursor:crosshair;touch-action:pan-y}
+.plot-labels{margin-bottom:16px}
+.plot-labels b{font-variant-numeric:tabular-nums}
+.item-body a{text-decoration:underline;color:var(--accent)}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(28%,140px),1fr))}
+@media(max-width:650px){.diagram svg{max-height:270px}}
+
+/* Theme colors also work in inline SVG presentation attributes. */
+:root{
+  color-scheme:light;
+  --ink:#192f3d;--muted:#526b77;--teal:#0e746b;--rust:#a94f0e;
+  --chart-orange:#bd5310;--chart-purple:#6853a7;--chart-blue:#315b9a;
+  --grid:#dce4e7;--panel:#fff;--outline:#b9cdd1;--panel-green:#d0eee9;--panel-orange:#ffe1ba;
+  --switch-bg:#e8eef0;--switch-active:#fff;--switch-text:#09655e;
+}
+aside .brand{margin-bottom:16px}
+.theme-switch{display:flex;gap:2px;padding:4px;border-radius:11px;background:var(--switch-bg);margin:0 4px 28px}
+.theme-switch button{
+  padding:8px 4px;display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:13px;line-height:18px;flex:1;min-width:36px;white-space:nowrap;
+  color:var(--text-faint);border:0;background:transparent
+}
+.theme-switch button[aria-pressed=true]{flex:2.5;background:var(--switch-active);color:var(--switch-text);box-shadow:0 1px 3px #07152120}
+.theme-switch button span{display:none}
+.theme-switch button[aria-pressed=true] span{display:inline}
+.theme-switch button svg{width:18px;height:18px;flex-shrink:0}
+.theme-switch button:hover:not(:disabled){background:var(--switch-active);color:var(--switch-text)}
+.theme-switch button:focus-visible{outline-offset:0}
+@media(max-width:900px){
+  aside{display:flex;align-items:center;gap:6px}
+  aside nav{flex:1;min-width:0}
+  .theme-switch{order:2;flex:none;padding:2px;margin:0}
+  .theme-switch button,.theme-switch button[aria-pressed=true]{flex:none;width:36px;height:36px}
+  .theme-switch button[aria-pressed=true] span{display:none}
+}
+@media screen {
+  :root[data-theme=dark]{
+    color-scheme:dark;
+    --bg:#10181f;--bg-elev:#17232d;--bg-elev-2:#202f3c;
+    --border:#304351;--border-hi:#49606e;
+    --text:#eef5f8;--text-dim:#cedce4;--text-faint:#a9bdc9;
+    --accent:#79e0cc;--accent-soft:#1a423f;
+    --ok:#7fe1be;--danger:#ff9f95;--warn:#ffc077;
+    --ink:var(--text);--muted:var(--text-faint);--teal:var(--accent);--rust:#ffb672;
+    --chart-orange:#ffad69;--chart-purple:#c1adff;--chart-blue:#95c3ff;
+    --grid:#354a59;--panel:#1d2d39;--outline:#486474;--panel-green:#164640;--panel-orange:#583922;
+    --switch-bg:#0e171f;--switch-active:#244741;--switch-text:#9aefde;
+  }
+  :root[data-theme=dark] aside{background:#141f28}
+  :root[data-theme=dark] :is(aside a span,.kicker,.top){color:var(--text-faint)}
+  :root[data-theme=dark] aside a.current{background:#1b3838;color:var(--accent)}
+  :root[data-theme=dark] aside a.current span{color:inherit}
+  :root[data-theme=dark] :is(.lab,dialog){background:var(--bg-elev);border-color:var(--border)}
+  :root[data-theme=dark] :is(button,select):not(.theme-switch button){background:var(--panel);border-color:var(--border-hi)}
+  :root[data-theme=dark] :is(button,select):not(:disabled,.theme-switch button):hover{background:#294050}
+  :root[data-theme=dark] .tabs{background:#0f1a22}
+  :root[data-theme=dark] :is(.tabs button,button.slideLink):not(:hover){background:transparent}
+  :root[data-theme=dark] :is(button.primary,.tabs button[aria-pressed=true],.answer[aria-pressed=true]):not(:disabled){
+    color:#082e2a;background:var(--accent);border-color:var(--accent)
+  }
+  :root[data-theme=dark] button.primary:not(:disabled):hover{background:#95efdc}
+  :root[data-theme=dark] .choice.good:disabled{background:#143a33;color:var(--ok);border-color:#54c39e}
+  :root[data-theme=dark] .choice.bad:disabled{background:#422829;color:var(--danger);border-color:#e58a81}
+  :root[data-theme=dark] .choice:is(.bad,.good) b{color:inherit}
+  :root[data-theme=dark] .bar div{background:var(--grid)}
+  :root[data-theme=dark] :focus-visible{outline-color:var(--rust)}
+}
+@media print{.theme-switch{display:none}}
+
+/* Slide reference panel */
+main a.slide-ref,main #quiz a.slide-ref{
+  display:inline;color:var(--accent);font-weight:600;white-space:nowrap;
+  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;
+  text-decoration-color:currentColor;cursor:pointer
+}
+main a.slide-ref:hover,main a.slide-ref[aria-current=true]{background:var(--accent-soft)}
+html:has(#reader[open]){overflow-anchor:none}
+#reader{
+  position:fixed;inset:0 0 0 auto;margin:0;padding:0;z-index:120;
+  width:48vw;height:100vh;height:100dvh;max-width:none;max-height:none;
+  border:0;border-left:1px solid var(--border);border-radius:0;
+  box-shadow:-6px 0 28px #08192814;background:var(--bg);color:var(--text);
+  overscroll-behavior:contain;overflow:hidden
+}
+#reader[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto}
+html.slide-wide{overflow:hidden;scrollbar-gutter:stable}
+#reader.wide{width:92vw;box-shadow:-12px 0 50px #08192840}
+#reader .slide-head,#reader .slide-nav,#reader .slide-tools,#slideStrip{
+  display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 16px
+}
+#reader .slide-head{border-bottom:1px solid var(--border);gap:8px;padding:16px}
+#reader .slide-head b{margin-right:auto;font-size:17px}
+#reader .slide-nav{gap:16px}
+#reader button,#reader select{min-height:38px;padding:7px 12px;font-size:14px}
+#reader .slide-nav button,#reader .slide-tools button:not(#fitSlide){font-size:20px;line-height:1;min-width:40px}
+#reader .slide-nav label{white-space:nowrap}
+#reader #page{padding:6px 9px;margin:0 4px}
+#reader #scaleSlide{margin:0;min-width:56px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
+#reader #canvasSlide{
+  display:flex;min-height:0;min-width:0;max-height:none;overflow:auto;overscroll-behavior:contain;
+  background:var(--bg-elev-2);border-block:1px solid var(--border);position:relative;
+  scrollbar-width:thin;touch-action:pan-x pan-y pinch-zoom;user-select:none
+}
+#reader #canvasSlide:focus-visible{outline-offset:-3px}
+#reader #pageImg{margin:auto;display:block;flex:none;max-height:none;max-width:none;height:auto;
+  width:100%;object-fit:contain;cursor:zoom-in;box-shadow:0 2px 10px #08192819}
+#reader #canvasSlide.pannable #pageImg{cursor:grab}
+#reader #canvasSlide.panning #pageImg{cursor:grabbing}
+#slideStrip{border-top:1px solid var(--border);background:var(--bg-elev);padding:14px 16px 18px}
+#reader #slideStrip button{padding:3px;border-radius:7px;width:18%;max-width:132px;display:grid;
+  gap:3px;background:transparent;border:2px solid transparent;color:var(--text-faint);font-size:12px}
+#reader #slideStrip button:hover{border-color:var(--outline)}
+#reader #slideStrip button[aria-current=page]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+#reader #slideStrip img{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:72px;object-fit:contain;margin:0}
+#resumeSlide{display:none}
+@media screen and (min-width:1001px){
+  body.with-slides{display:block;padding-right:48vw}
+  body.with-slides aside{display:flex;align-items:center;gap:6px;height:auto;position:sticky;z-index:10;
+    overflow:hidden;border-bottom:1px solid var(--border);padding:8px}
+  body.with-slides aside :is(.brand,h2,.book,#qStat){display:none}
+  body.with-slides aside nav{display:flex;overflow:auto;scrollbar-width:none;flex:1;min-width:0}
+  body.with-slides aside nav a{flex-shrink:0;padding:8px;margin:0 4px}
+  body.with-slides .theme-switch{order:2;flex:none;padding:2px;margin:0}
+  body.with-slides .theme-switch button{flex:none;width:36px;height:36px}
+  body.with-slides .theme-switch button span{display:none}
+  body.with-slides main{padding:24px clamp(18px,2.2vw,48px) 96px}
+  body.with-slides section.s{scroll-margin-top:72px}
+  body.with-slides .lab{padding:16px}
+  body.with-slides .fields{grid-template-columns:1fr 1fr}
+  body.with-slides .stats strong{font-size:18px}
+  body.with-slides .stats>div{padding:0 8px}
+  body.with-slides .stats small{font-size:13px}
+  body.with-slides .split{grid-template-columns:1fr;gap:12px}
+  body.with-slides .split svg{max-height:210px}
+}
+@media screen and (max-width:1000px){
+  #reader,#reader.wide{width:100vw}
+  #reader #wideSlide{display:none}
+  html:has(#reader[open]){overflow:hidden}
+  #resumeSlide:not([hidden]){display:block;position:fixed;bottom:14px;right:14px;z-index:12;
+    box-shadow:0 3px 12px #08192824;color:var(--accent);font-size:13px}
+}
+@media(max-width:540px){
+  #reader .slide-head,#reader .slide-nav,#reader .slide-tools,#slideStrip{padding:10px 8px;gap:6px}
+  #reader #slideStrip button{width:19%;min-height:32px;padding:2px}
+  #reader .slide-head b{font-size:15px}
+}
+@media(max-height:560px){
+  #reader #slideStrip{display:none}
+  #reader .slide-head,#reader .slide-nav,#reader .slide-tools{padding:5px 10px}
+  #reader button,#reader select{min-height:32px;padding:4px 8px}
+}
+@media print{#reader[open],#resumeSlide{display:none!important}}
+
+main{container-type:inline-size}
+.lab{container-type:inline-size}
+.lab>.tabs,.lab>.row{margin-bottom:20px}
+.lab>.row .tabs{margin-bottom:0}
+.lab p.note{margin-top:12px}
+.lab label{font-size:15px}
+.lab .fields label{min-width:0}
+.lab select{max-width:100%;text-overflow:ellipsis}
+.stats strong{font-size:clamp(16px,2.6cqw,23px);overflow-wrap:anywhere}
+.stats small{font-size:14px}
+.stats{align-items:start}
+.item-body pre{tab-size:4;max-width:100%}
+.item-body code{overflow-wrap:anywhere}
+.item-body ol{margin-bottom:16px}
+.item-body li{padding-left:5px;margin-bottom:8px}
+.item-body .lab p{margin:12px 0}
+.item-body .note,.groupTitle{font-size:14px;color:var(--text-faint)}
+.item-body table{font-variant-numeric:tabular-nums}
+.item-body .cal{margin-bottom:8px}
+#flowMap svg{max-height:306px}
+.flowlab>.row{margin-bottom:8px}
+.flowMessage{font-size:15px;color:var(--text-dim);padding-top:16px;margin-top:16px;border-top:1px solid var(--border)}
+@keyframes step-flow{to{stroke-dashoffset:-48}}
+.travel{animation:step-flow 2s linear infinite}
+@media(prefers-reduced-motion:reduce){.travel{animation:none}}
+.meter{display:grid;grid-template-columns:minmax(115px,22%) 1fr minmax(92px,18%);gap:14px;align-items:center;margin:14px 0;font-size:14px}
+.meter b{text-align:right;font-variant-numeric:tabular-nums}
+.rail{border-radius:5px;overflow:hidden;background:var(--bg-elev-2);height:20px}
+.rail>div{height:100%;border-radius:5px;transition:width .25s}
+#gpuBars,#inferBars,#adapterBars{margin-bottom:20px}
+.lane{margin:14px 0;font-size:14px}
+.lane>div{display:grid;gap:3px;margin-top:5px}
+.lane span,.blocks span,.tokensLL>div{display:flex;align-items:center;justify-content:center;min-height:38px;border-radius:5px;color:var(--text);font-weight:600}
+.empty{background:var(--bg-elev-2)}
+.used{background:var(--panel-green);border:1px solid var(--teal)}
+.new{background:var(--panel-orange);border:1px solid var(--rust)}
+.partial{border:1px dashed var(--outline)}
+#batchStats{margin-top:20px}
+#attentionGrid svg{max-height:272px;margin:16px auto}
+#attNote{margin:16px 0 0}
+.blocks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 18px}
+.blocks span{font-size:14px;text-align:center;line-height:1.35;min-height:56px;font-weight:500;padding:8px}
+.groupTitle{font-weight:600;margin:16px 0 8px}
+.tokensLL{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tokensLL>div{flex-direction:column;min-width:58px;padding:6px}
+.tokensLL b{font-size:20px}
+.tokensLL small{font-weight:500}
+.item-body .steps{list-style:none;margin:24px 0;counter-reset:step}
+.steps li{position:relative;counter-increment:step;padding:4px 0 10px 42px;font-size:15px}
+.item-body .steps li{padding-left:42px}
+.steps li:before{position:absolute;content:counter(step);font-variant-numeric:tabular-nums;left:0;top:4px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--panel-green);color:var(--teal);font-weight:650}
+#predicted{display:block;width:100%;border:1px solid var(--outline);padding:12px 16px;background:var(--panel);color:var(--text);font:16px var(--mono);border-radius:8px;cursor:text;margin-top:8px}
+@container (max-width:560px){
+ .lab .fields.two{grid-template-columns:1fr}
+ .flowMessage{font-size:14px}
+ .stats>div{padding:0 6px}
+ .stats strong{font-size:clamp(13px,3.65cqw,17px)}
+ .stats small{font-size:12px}
+ .lab .tabs button{padding:8px 9px;font-size:13px}
+ .meter{grid-template-columns:1fr auto;gap:5px;font-size:13px}
+ .meter .rail{grid-row:2;grid-column:1/-1;height:13px}
+ .blocks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lane>div{gap:1px}
+ .lane span{font-size:12px;min-height:28px}
+ #flowMap svg{max-height:300px}
+}
+@container (max-width:345px){
+ .lab .stats{grid-template-columns:1fr;gap:6px}
+ .lab .stats>div{display:flex;justify-content:space-between;align-items:center;border:none;padding:0;gap:8px}
+ .lab .stats strong{font-size:15px}
+ .lab .stats small{font-size:13px}
+ .lab .tabs button{padding:8px 7px}
+ .lab .fields{gap:10px}
+}
+@media(max-width:500px){.lab{padding:14px}.item-body .lab label{font-size:14px}.item-body .lab .tabs{margin-bottom:12px}.formula{overflow-wrap:anywhere}}
+
+
+.lesson-back,.other-lessons a{display:inline-block;color:var(--accent);font-size:14px;font-weight:600}
+.lesson-back{margin-bottom:16px}
+.other-lessons{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:24px}
+.lesson-back:hover,.other-lessons a:hover{text-decoration:underline}
+</style></head>
+<body><div id="progress" aria-hidden="true"></div>
+<aside><div class="brand">LLM <span>/</span> Ops</div><h2>Nội dung bài học</h2>
+<nav id="toc"><a href="#s-flow"><span>01</span>Đường đi của câu hỏi</a><a href="#s-inference"><span>02</span>Tốc độ và bộ nhớ</a><a href="#s-batch"><span>03</span>API và ghép lô</a><a href="#s-adapters"><span>04</span>Multi-LoRA</a><a href="#s-kv"><span>05</span>KV cache</a><a href="#s-prefix"><span>06</span>Prefix và phân trang</a><a href="#s-scale"><span>07</span>Giải mã và nhiều GPU</a><a href="#s-gateway"><span>08</span>Gỡ lỗi định tuyến</a><a href="#s-observe"><span>09</span>Giám sát và đánh giá</a><a href="#s-practice"><span>10</span>Tự kiểm tra</a><a href="#s-sources"><span>11</span>Nguồn và thuật ngữ</a></nav><button class="book" data-slide="1">Xem slide gốc <span>↗</span></button><div id="qStat"></div></aside>
+<main><header class="doc"><a class="lesson-back" href="/lessons/">← Danh sách bài học</a><div class="row spread top"><span>MODULE 11　 /　 BUỔI 07　 /　 PROJECT 3</span>
+<span>Thuan Duong · Senior TA</span></div><h1>LLMOps · Vận hành ứng dụng LLM</h1>
+<div class="meta">Theo dấu một câu hỏi từ lúc bấm Gửi đến khi mô hình trả lời.</div></header>
+<section class="s" id="s-flow">
+<div class="row spread kicker"><span>PHẦN 01　 /　 00:12:38</span><button class="slideLink" data-slide="3">Slide 3 ↗</button></div>
+<h2>Một câu hỏi đi qua những đâu?</h2><div class="item-body">
+<p>Người dùng gõ <b id="exampleText">“Giải phương trình 2x + 3 = 11”</b>. Hệ thống phải chọn đúng mô hình, trả lời đủ nhanh và ghi lại cách nó đi đến kết quả. Đó là ba việc bạn sẽ thực hành trong bài này.</p>
+<div class="lab flowlab">
+<div class="row spread"><div class="tabs" id="cases" aria-label="Chọn loại yêu cầu"></div><label><input type="checkbox" id="warm"> Có sẵn câu trả lời</label></div>
+<div id="flowMap"></div><div id="flowData" aria-live="polite"></div></div>
+<p class="note">Mô phỏng chế độ Auto khi đã bật Redis. Lần đầu chưa có kết quả nào trong cache. Thử đổi loại câu hỏi, sau đó bật bộ nhớ đệm và quan sát đường đi ngắn lại. Không có yêu cầu nào được gửi ra ngoài.</p>
+<h3>Từ mô hình đã học đến ứng dụng đang chạy</h3>
+<p>Ở bài PEFT, bạn học cách tinh chỉnh mô hình. Đến bài này, <b>serving</b> là đưa mô hình vào dịch vụ để người dùng có thể gửi yêu cầu. <b>LLMOps</b> bao gồm cả việc triển khai, đo hiệu năng, phát hiện sai sót và đánh giá lại sau mỗi thay đổi.</p>
+<ol><li><b>Gradio</b> thu câu hỏi. Ứng dụng gửi lịch sử hội thoại tới <code>POST /v1/chat</code> trên FastAPI.</li>
+<li><b>Gateway</b> là cổng nhận yêu cầu. Khi không có câu trả lời đã lưu và người dùng chọn Auto, cổng tìm quyết định định tuyến đã lưu hoặc hỏi mô hình phân loại.</li>
+<li><b>Dịch vụ suy luận</b> nhận câu hỏi và chỉ dẫn hệ thống, sinh câu trả lời rồi trả về qua gateway. Tên tuyến, dịch vụ và mô hình giúp ta kiểm tra đường đi.</li></ol>
+<details><summary>Vì sao slide, README và code có tên mô hình khác nhau?</summary>
+<p>Slide 3 mô tả kiến trúc. Slide 111 và 112 minh họa phân tích cảm xúc và trắc nghiệm y khoa. Trong repo <code>aio-llmops</code>, giao diện là Chat, Math QA và Medical QA trả lời tự do.</p>
+<p>README gốc mô tả TensorRT-LLM phục vụ toán. Sơ đồ trên theo <code>backend/configs/routing_config.yaml</code> và tên được công bố trong <code>trtllm_api/.env.example</code>. Bản triển khai thực tế cần kiểm tra tên đang chạy qua <code>/v1/models</code>.</p></details></div></section><section class="s" id="s-inference">
+<div class="row spread kicker"><span>PHẦN 02　 /　 00:20:00</span><button class="slideLink" data-slide="19">Slide 19 ↗</button></div>
+<h2>Nhanh hơn có luôn tốn ít bộ nhớ hơn?</h2><div class="item-body">
+<p>Cùng sinh khoảng 256 token, cấu hình ban đầu cần 4,57 giây. Bản vLLM trong slide 19 cần 1,53 giây. Chuyển qua từng chỉ số để xem lựa chọn nào phù hợp khi GPU có ít bộ nhớ.</p>
+<div class="lab"><div class="tabs" id="inferTabs"></div><div id="inferBars"></div><div id="inferNote" aria-live="polite"></div></div>
+<p class="note">Số đo từ slide 6, 7, 8, 9 và 19. Đơn vị bộ nhớ giữ theo slide. Các thanh bắt đầu từ 0. Nhãn “ALL” ở slide 19 không cho biết số GB cụ thể.</p>
+<h3>Phân biệt ba cách tối ưu</h3>
+<p><b>FlashAttention</b> tính attention theo từng khối nhỏ để giảm lượng dữ liệu đọc và ghi qua bộ nhớ GPU. <b>Lượng tử hóa</b> dùng ít bit hơn cho trọng số. <b>vLLM</b> quản lý việc chạy nhiều yêu cầu, phân bổ bộ nhớ và lập lịch sinh token.</p>
+<details><summary>Có thể quy hết phần VRAM tiết kiệm được cho FlashAttention?</summary>
+<p>Với khoảng 1,236 tỉ tham số, riêng trọng số FP32 chiếm xấp xỉ 4,60 GiB. BF16 chỉ cần khoảng 2,30 GiB. Slide 8 đồng thời đổi kiểu dữ liệu sang BF16, nên muốn tách tác dụng của kernel cần đo lại ở cùng kiểu dữ liệu.</p>
+<p>Slide 7 có tiêu đề <code>torch.compile</code> nhưng kết quả trùng slide 6. Chưa thể suy ra tác dụng của compile từ hai hàng này. Số bộ nhớ vLLM dành cho cache cũng cần phân biệt với bộ nhớ riêng của trọng số.</p></details>
+<div class="cal"><b>Trước khi đọc tiếp</b> · Giả sử mười người gửi câu hỏi cùng lúc. Một câu chạy nhanh có đủ để đảm bảo cả mười người đều ít phải chờ?</div></div></section><section class="s" id="s-batch">
+<div class="row spread kicker"><span>PHẦN 03　 /　 00:28:00</span><button class="slideLink" data-slide="22">Slide 22 ↗</button></div>
+<h2>Khi nhiều người cùng hỏi, ai phải chờ?</h2><div class="item-body">
+<p>Dịch vụ <b>đồng bộ</b> xử lý một việc và đợi kết quả trước khi tiếp tục luồng đó. Với <b>bất đồng bộ</b>, máy chủ có thể phục vụ yêu cầu khác khi đang chờ. Trên GPU, bộ lập lịch còn phải quyết định đưa những chuỗi nào vào cùng một lượt tính.</p>
+<div class="lab"><div class="row spread"><div id="batchTabs" class="tabs"></div><button id="batchReset">Đặt lại</button></div>
+<label for="longest">Độ dài câu trả lời A <output id="longN"></output></label><input type="range" min="3" max="12" id="longest" value="8">
+<div id="schedule"></div><div id="batchStats"></div></div>
+<p class="note">Mô phỏng bốn yêu cầu A, B, C, D đến cùng lúc theo thứ tự này. Mỗi bước sinh một token cho mỗi chuỗi đang chạy. Hai vị trí xử lý, bỏ qua thời gian đọc đề và chi phí ghép lô.</p>
+<p><b>Lô cố định</b> đợi cả A và B xong mới nhận C, D. <b>Continuous batching</b> cho C vào ngay khi B xong. Nếu vẫn phải đợi một câu quá dài, tổng thời gian có thể ít thay đổi dù các câu ngắn kết thúc sớm hơn.</p>
+<details><summary>Ghép lô, streaming và chunked prefill giải quyết ba vấn đề gì?</summary>
+<p>Ở slide 13–18, Triton được giới thiệu như một máy chủ suy luận. Dynamic batching có thể đợi thêm để gom lô, đổi thời gian chờ lấy thông lượng. vLLM còn có thể thay thành viên của lô giữa các bước giải mã (slide 22).</p>
+<p>Prefill là lúc đọc prompt. Chia một prompt dài thành từng mảnh giúp bộ lập lịch xen kẽ công việc này với việc sinh token cho các câu đang trả lời. Streaming gửi kết quả từng phần cho người dùng, giúp họ đọc sớm hơn dù tổng thời gian chưa chắc giảm.</p></details>
+<details><summary>Thử đọc một lời gọi API tương thích OpenAI</summary><p>Mã minh họa cho dịch vụ vLLM trong dự án khi đã khởi động và nạp adapter. Xem slide 30–34. Phần này chỉ hiển thị mã.</p>
+<pre>import os
+from openai import OpenAI
+
+client = OpenAI(base_url=os.environ["VLLM_API_BASE_URL"],
+                api_key=os.environ["OPENAI_API_KEY"])
+print([m.id for m in client.models.list().data])
+events = client.chat.completions.create(
+    model="mathqa-lora",
+    messages=[{"role": "user", "content": "2x + 3 = 11"}],
+    stream=True
+)
+for event in events:
+    if event.choices:
+        print(event.choices[0].delta.content or "", end="")</pre>
+<p>Dùng địa chỉ dịch vụ kết thúc bằng <code>/v1</code>. Endpoint tương thích của vLLM khác với <code>/v1/chat</code> của gateway. Bản bọc TensorRT-LLM trong repo trả HTTP 400 khi yêu cầu streaming.</p></details></div></section><section class="s" id="s-adapters">
+<div class="row spread kicker"><span>PHẦN 04　 /　 00:46:00</span><button class="slideLink" data-slide="36">Slide 36 ↗</button></div>
+<h2>Một mô hình nền, nhiều chuyên môn</h2><div class="item-body">
+<p>Hãy coi mô hình nền là một bộ trọng số dùng chung. Khi phục vụ toán, vLLM gắn phần điều chỉnh toán. Khi phục vụ y khoa, nó chọn phần điều chỉnh khác. Slide 36–38 minh họa cách đăng ký và gọi adapter theo tên.</p>
+<div class="lab"><div class="row spread"><b>So sánh cách lưu trọng số</b><label for="tasks">Số nhiệm vụ <output id="tasksN"></output></label></div>
+<input type="range" id="tasks" min="1" max="8" value="2"><div id="adapterBars"></div><div id="adapterInfo"></div></div>
+<p class="note">Phép tính giả định mỗi nhiệm vụ dùng một adapter cùng kích thước với hai notebook. Chỉ đếm tham số, chưa quy đổi sang VRAM vì mô hình nền và adapter có thể dùng độ chính xác khác nhau.</p>
+<div class="scroll"><table><thead><tr><th>Notebook</th><th>Dữ liệu huấn luyện</th><th>Tên lúc phục vụ</th></tr></thead><tbody><tr><td>math_qa.ipynb</td><td>MathInstruct · lấy 3% phần train</td><td>mathqa-lora</td></tr><tr><td>med_qa.ipynb</td><td>Vietnamese Medical QA · chia 95/5</td><td>vi-medqa-lora</td></tr></tbody></table></div>
+<p>Cả hai notebook dùng Llama-3.2-1B-Instruct, rank 16 và ghi nhận <b>11.272.192</b> tham số học trên tổng <b>1.247.086.592</b>. Khi có hai adapter, ta vẫn chỉ cần một bản trọng số nền trên dịch vụ vLLM này.</p>
+<details><summary>Kiểm tra những gì trước khi nạp adapter?</summary><p>Đối chiếu checkpoint nền, tokenizer, định dạng hội thoại và tên adapter. Trong <code>vllm_api/entrypoint.sh</code>, <code>--enable-lora</code> bật hỗ trợ LoRA, <code>--max-lora-rank 16</code> giới hạn rank. <code>adapters.sh</code> nạp hai adapter lúc dịch vụ sẵn sàng.</p><p>Hai notebook định dạng system, user và assistant bằng chat template. Nếu lúc phục vụ bạn thay chỉ dẫn hệ thống và bọc thêm câu hỏi vào một mẫu khác, hãy kiểm tra lại chất lượng trên cùng bộ câu hỏi.</p></details></div></section><section class="s" id="s-kv">
+<div class="row spread kicker"><span>PHẦN 05　 /　 00:54:00</span><button class="slideLink" data-slide="58">Slide 58 ↗</button></div>
+<h2>Vì sao mô hình không cần đọc lại từ đầu?</h2><div class="item-body">
+<p>Để sinh từ tiếp theo, mô hình so sánh <b>query</b> của vị trí hiện tại với các <b>key</b> trong ngữ cảnh. Điểm so sánh quyết định mức đóng góp của từng <b>value</b>. Từ đã sinh giữ nguyên nên ta có thể giữ lại key và value của chúng.</p>
+<div class="lab"><div class="row spread"><b>Một bước dự đoán token</b><button id="kvReset">Đặt lại</button></div>
+<label for="nkv">Số token hiện có <output id="nkvN"></output></label><input type="range" id="nkv" min="2" max="16" value="7">
+<div id="attentionGrid"></div><div id="attNote" aria-live="polite"></div></div>
+<p>Ô màu biểu diễn một cặp query–key cần tính. Bên trái, mỗi hàng chỉ nhìn về các token trước và chính nó. Bên phải, đã lưu K và V của các vị trí cũ nên chỉ cần tính hàng cuối. So sánh slide 50–56 với slide 57–61.</p>
+<div class="formula">Mỗi bước · n(n + 1)/2 → n cặp QK</div>
+<p>Nếu tính lại toàn bộ attention có mặt nạ ở từng bước, chi phí phần này tăng theo O(n²). Dùng KV cache, chi phí attention của token mới tăng theo O(n). Các phần còn lại của mô hình vẫn cần tính.</p>
+<details><summary>Kiểm chứng con số 101 lần của bài tập</summary>
+<p>Cộng các bước từ 1 đến 300 trong mô hình đếm trên, ta có 4.545.100 cặp QK nếu tính lại và 45.150 cặp khi có cache. Tỉ số xấp xỉ 101. Đây là số cặp cần tính, không phải mức tăng tốc đo được. Slide 62 và 63 đều in 1,69 giây, vì vậy không dùng cặp này để kết luận về tốc độ.</p></details>
+<h3>Đổi thời gian tính lấy bao nhiêu VRAM?</h3>
+<p>Với Llama-3.2-1B trong bài, mỗi token cần lưu cả K và V ở 16 lớp, mỗi lớp có 8 đầu KV, mỗi đầu 64 giá trị BF16. Tính ra 2 × 16 × 8 × 64 × 2 byte = <b>32 KiB/token</b>.</p>
+<div class="lab"><div class="fields two">
+<label>Độ dài mỗi chuỗi <output id="ctxN"></output><input type="range" min="0" max="7" value="6" id="ctx"></label>
+<label>Số chuỗi đồng thời <output id="usersN"></output><input type="range" min="1" max="8" value="2" id="users"></label></div>
+<div id="kvMemory" aria-live="polite"></div></div>
+<p class="note">Chỉ ước tính KV với các chuỗi độc lập, chưa tính trọng số, vùng đệm và phần dư do chia block. Một chuỗi 131.072 token cần 4 GiB. Xem slide 78 và 79 để đối chiếu dung lượng dành cho cache.</p></div></section><section class="s" id="s-prefix">
+<div class="row spread kicker"><span>PHẦN 06　 /　 01:02:00</span><button class="slideLink" data-slide="68">Slide 68 ↗</button></div>
+<h2>Hai người hỏi khác nhau có thể dùng chung gì?</h2><div class="item-body">
+<p>Hai yêu cầu có thể bắt đầu bằng cùng một chỉ dẫn dài. <b>Prefix caching</b> tận dụng các khối KV đã tính cho phần đầu giống hệt nhau. Mô hình vẫn cần đọc phần mới và tự sinh câu trả lời.</p>
+<div class="lab"><div class="row spread"><b>Ba yêu cầu liên tiếp</b><label><input type="checkbox" id="changePrefix"> Đổi từ đầu ở lượt 3</label></div>
+<p class="note">Mỗi ô là một khối bốn token giả lập. Trong ví dụ này, mỗi từ hoặc dấu tách bằng khoảng trắng được tính là một token.</p>
+<div id="prefixVisual"></div><div class="legend"><i></i>Dùng lại <i class="orange"></i>Tính mới <span>Viền đứt · Chưa đầy</span></div>
+<div class="cal" id="prefixNote" aria-live="polite"></div></div>
+<p>Ở lượt 3, “What is” hoàn thành khối từng có ở lượt 1. Nếu đổi từ đầu tiên, các khối sau cũng mất khả năng dùng lại vì mã nhận diện của mỗi khối phụ thuộc cả những khối trước nó. Mô phỏng giả định cùng mô hình, cùng adapter, các khối đầy còn trong cache.</p>
+<h3>KV cache, prefix cache và Redis</h3>
+<div class="scroll"><table><thead><tr><th>Lưu gì?</th><th>Khi nào dùng lại?</th><th>Việc bỏ qua</th></tr></thead><tbody>
+<tr><td>KV cache</td><td>Sinh tiếp trong một chuỗi</td><td>Tính lại K, V của token trước</td></tr>
+<tr><td>Prefix cache</td><td>Nhiều yêu cầu có chung phần đầu</td><td>Prefill lại các khối đầu đã có</td></tr>
+<tr><td>Redis tại gateway</td><td>Trùng khóa lưu quyết định hoặc câu trả lời</td><td>Phân loại hoặc toàn bộ lần suy luận</td></tr></tbody></table></div>
+<p>Slide 40–47 minh họa vì sao lịch sử hội thoại dài làm tăng chi phí đầu vào. Các bảng giá trên đó thuộc thời điểm bài giảng. Slide 64–76 giải thích cơ chế chia sẻ khối KV.</p>
+<details><summary>Thử giải phóng một khối bộ nhớ theo chính sách ở slide 75</summary>
+<p>PagedAttention ánh xạ các khối theo thứ tự câu sang các vị trí vật lý có thể nằm rời nhau trên GPU. Khi cần chỗ trống, loại các khối đang được dùng khỏi danh sách ứng viên. Chọn khối lâu chưa dùng nhất. Nếu hòa, ưu tiên khối cuối của tiền tố dài hơn.</p>
+<p>Chọn khối cần thu hồi. Mỗi bộ ba là số yêu cầu đang giữ, thời điểm dùng gần nhất và độ sâu của khối.</p>
+<div class="row" id="evict"></div><div class="cal" id="victim" aria-live="polite">Mốc thời gian nhỏ hơn nghĩa là đã lâu hơn.</div></details></div></section><section class="s" id="s-scale">
+<div class="row spread kicker"><span>PHẦN 07　 /　 01:16:00</span><button class="slideLink" data-slide="95">Slide 95 ↗</button></div>
+<h2>Thêm mô hình nhỏ hay thêm GPU?</h2><div class="item-body">
+<p>Mỗi vòng giải mã thông thường sinh một token. Với <b>speculative decoding</b>, mô hình nhỏ đề xuất trước một đoạn. Mô hình chính kiểm tra các vị trí trong một lượt tính. Xem slide 82–88.</p>
+<div class="lab"><div class="row spread"><b>Thử vai mô hình kiểm tra</b><div class="tabs" id="draftMode"></div></div>
+<div id="draftTokens"></div><p id="draftNote"></p><label for="draftK">Số token đề xuất mỗi vòng <output id="draftKN"></output></label>
+<input type="range" min="1" max="8" value="4" id="draftK"><div id="draftStats"></div></div>
+<p class="note">Ví dụ greedy dùng chuỗi số và quy tắc trong llmops_check.py. Khi có sai lệch, lấy token đúng của mô hình chính và bỏ phần còn lại của bản nháp. Nếu đúng hết, lấy thêm một token. Chi phí chạy bản nháp và kiểm tra cả đoạn vẫn cần đo riêng.</p>
+<h3>So sánh ba cấu hình trên 1.000 yêu cầu</h3>
+<p>Slide 80, 92 và 95 đặt tốc độ gửi mục tiêu 10 yêu cầu/giây và tối đa 5 yêu cầu đồng thời. Chọn một chỉ số để xem thay đổi khi đổi GPU hoặc chạy hai GPU.</p>
+<div class="lab"><div class="tabs" id="gpuTabs"></div><div id="gpuBars"></div><div id="gpuNote"></div></div>
+<p><b>TTFT</b> là thời gian chờ token đầu, gồm cả xếp hàng và xử lý đầu vào. <b>TPOT</b> là thời gian trung bình cho mỗi token sau token đầu. <b>Throughput</b> tính trên toàn hệ thống, có thể gồm nhiều người đang dùng đồng thời.</p>
+<div class="lab"><div class="row spread"><b>Ước tính thời gian chờ một câu</b><output id="lengthN"></output></div>
+<label for="length">Số token đầu ra</label><input type="range" id="length" min="1" max="512" value="128">
+<div id="waitCalc"></div><p class="note">Ước tính theo TTFT + (số token − 1) × TPOT trung bình. Thời gian của từng lần gọi còn phụ thuộc vào prompt và tải lúc đó.</p></div>
+<details><summary>Đọc log gốc và phân biệt các cách chia mô hình</summary>
+<div id="rawBench" class="scroll"></div>
+<p>Ví dụ hai A5000 sinh 180.488 token trong 333,54 giây. Chia hai số được xấp xỉ 541,13 token đầu ra/giây. Tổng token/giây còn tính cả đầu vào. Mỗi cấu hình nhận 215.196 token đầu vào, số token sinh ra có khác nhau.</p>
+<p><b>Tensor parallel</b> chia phép tính của cùng một lớp lên nhiều GPU (slide 93–95). <b>Pipeline parallel</b> giao các nhóm lớp liên tiếp cho các thiết bị khác nhau (slide 96). Nếu mỗi GPU chứa được cả mô hình, còn có thể chạy nhiều bản độc lập và phân phối yêu cầu.</p></details></div></section><section class="s" id="s-gateway">
+<div class="row spread kicker"><span>PHẦN 08　 /　 01:30:00 · 02:28:04</span><button class="slideLink" data-slide="110">Slide 110 ↗</button></div>
+<h2>Vì sao “Xin chào” lại đi vào tuyến y khoa?</h2><div class="item-body">
+<p>Trong buổi demo, một lời chào có lúc đi nhầm tuyến. Hãy giả lập hai lần phân loại thất bại rồi thử ép tuyến. Theo dõi chính xác bước nào khiến kết quả thay đổi.</p>
+<div class="lab"><b>Yêu cầu gửi tới POST /v1/chat</b>
+<div class="fields two"><label>Tin nhắn<select id="msg"><option>Xin chào</option><option>Giải 2x + 3 = 11</option><option>Giải phẫu học là gì?</option></select></label>
+<label>Chế độ<select id="force"><option value="">Auto</option><option>chat</option><option>math_qa</option><option>medical_qa</option></select></label>
+<label>Kết quả phân loại giả lập<select id="failure"><option value="ok">Đúng định dạng</option><option value="recover">Lỗi JSON, thử lại thành công</option><option value="fail" selected>Cả hai lần đều lỗi</option></select></label>
+<label>Trạng thái cache giả lập<select id="cached"><option value="none">Không có kết quả</option><option value="class">Đã có quyết định đúng</option><option value="full">Đã có toàn bộ phản hồi</option></select></label></div>
+<div id="traceSteps" aria-live="polite"></div><details><summary>Đọc JSON đầu vào và thông tin định tuyến</summary><pre id="reqJSON"></pre></details></div>
+<p>Trong <code>backend/api/llm.py</code>, khi phân tích JSON lỗi, gateway thử yêu cầu tên tuyến đơn thuần. Nếu lần này cũng thất bại, cấu hình chọn <code>medical_qa</code>. Đây là nhánh dự phòng. Tên tuyến cuối cùng chưa đủ để biết bộ phân loại có thực sự hiểu câu hỏi hay không.</p>
+<details><summary>Redis có thể che đi lỗi vừa sửa như thế nào?</summary>
+<p>Cache phản hồi được tra trước. Khóa chứa namespace, dấu nhận diện cấu hình định tuyến, tuyến được yêu cầu hoặc Auto và nội dung tin nhắn chuẩn hóa. Kết quả đã lưu có thể giữ cả quyết định sai. Cache phân loại chỉ giữ quyết định nên vẫn phải gọi mô hình trả lời.</p>
+<p>Khi thay adapter mà giữ tên cũ, nên đổi namespace trên các bản backend hoặc đặt thời hạn lưu phù hợp. Nếu cần câu trả lời đa dạng, cân nhắc bỏ cache phản hồi cho tuyến chat. Trong hàm route_chat, quyết định có lý do chứa “fallback” hoặc “default applied” không được ghi vào cache phân loại. Tuy nhiên, phản hồi cuối vẫn có thể được lưu vào cache phản hồi. Mô phỏng dùng trạng thái do bạn chọn, không kết nối Redis.</p></details>
+<details><summary>Khi nào dùng quy tắc, embedding hay mô hình phân loại?</summary>
+<p>Quy tắc phù hợp khi đã có tín hiệu rõ như một tab do người dùng chọn. Embedding có thể so độ gần với câu mẫu của từng tuyến. Bộ phân loại học từ dữ liệu đã gán nhãn. Dự án dùng chính LLM đọc lịch sử và chọn tuyến. Có thể đánh giá từng phương án bằng cùng bộ câu dễ nhầm, gồm cả câu y khoa có số và lời chào ngắn.</p></details></div></section><section class="s" id="s-observe">
+<div class="row spread kicker"><span>PHẦN 09　 /　 01:44:00 · 01:54:00</span><button class="slideLink" data-slide="104">Slide 104 ↗</button></div>
+<h2>Từ dấu hiệu bất thường đến nguyên nhân</h2><div class="item-body">
+<p>Một biểu đồ cho biết <b>khi nào</b> có sự cố. Để biết chuyện gì đã xảy ra với một yêu cầu cụ thể, cần ghép số liệu tổng hợp với log và dấu vết từng bước.</p>
+<div class="lab"><div class="tabs" id="symptom"></div><div id="diagnosis"></div></div>
+<p><b>Prometheus</b> trong repo lấy số liệu mỗi 5 giây. <b>Grafana</b> hiển thị xu hướng và phân vị độ trễ. <b>Promtail</b> thu log container và chuyển tới <b>Loki</b>. <b>LangSmith</b> cho phép theo dõi chuỗi lời gọi, so sánh prompt và xây bộ đánh giá.</p>
+<p>Xem slide 97–104 cho trace và cảnh báo, slide 105–109 cho đánh giá, slide 113–115 cho dashboard. Khi TTFT trung bình ổn nhưng p99 cao, hãy xem riêng nhóm yêu cầu chậm nhất và đối chiếu với hàng đợi.</p>
+<h3>Phòng thực hành · Sửa hai lỗi trong mã</h3>
+<div class="lab"><b>1. Hàm nào thực sự được FastAPI đăng ký?</b>
+<p>Trong <code>backend/api/chat.py</code>, thay đổi thứ tự hai decorator và quan sát hàm mà FastAPI nhận được.</p>
+<div class="tabs" id="decOrder"></div><pre id="decCode"></pre><div id="decOut" aria-live="polite"></div></div>
+<div class="lab"><b>2. Tìm một câu trả lời sai vẫn qua được bộ chấm</b>
+<p>Đáp án mẫu là “2 + 3 = 5”. Hàm <code>numeric_answer_present</code> trong <code>eval_math_qa.py</code> cho qua nếu hai chuỗi có ít nhất một số chung.</p>
+<label for="predicted">Thử nhập lời giải khác</label><input id="predicted" type="text" value="2 + 3 = 6" maxlength="200">
+<div id="evalOutput" aria-live="polite"></div></div>
+<p>Hãy tách đáp án cuối theo định dạng bài toán, kiểm tra trên dữ liệu chưa dùng để huấn luyện và đánh giá riêng độ đúng của tuyến lẫn câu trả lời. Từ các trace bị đánh dấu sai, chọn ví dụ đã loại thông tin riêng tư, gán nhãn rồi thêm vào bộ kiểm thử cho lần phát hành tiếp theo.</p>
+<details><summary>Từ mô phỏng đến repo · Cách chạy và thử một yêu cầu</summary>
+<p>Mở thư mục <code>aio-llmops</code> trong môi trường Bash có Docker Compose, GPU phù hợp và NVIDIA Container Toolkit. Đối chiếu slide 26–28. Chuẩn bị các tệp môi trường từ bản mẫu của từng dịch vụ, cấu hình quyền đọc mô hình, địa chỉ máy chủ và GPU. Đừng ghi đè cấu hình đang dùng hay đưa khóa thật vào mã nguồn.</p>
+<pre># Từ thư mục gốc của repo khi đã cấu hình
+./run.sh up
+./run.sh status</pre>
+<p>Trong cấu hình một máy của dự án, vLLM dùng cổng 8000, gateway dùng 8001 và TensorRT-LLM dùng 8002. Nếu chạy tách máy, dùng các lệnh <code>up-vllm</code>, <code>up-trtllm</code> và <code>up-app</code> trên máy tương ứng. Đặt lại địa chỉ các dịch vụ trong cấu hình backend.</p>
+<p>Thử gọi gateway từ Python khi dịch vụ đã sẵn sàng. Lần đầu để Auto, lần sau chỉ định tuyến toán. So sánh quyết định trước khi xem nội dung.</p>
+<pre>import requests
+
+question = {"role": "user", "content": "2x + 3 = 11"}
+for option in [{}, {"route": "math_qa"}]:
+    r = requests.post(
+        "http://localhost:8001/v1/chat",
+        json={"messages": [question], **option},
+        timeout=60
+    )
+    r.raise_for_status()
+    data = r.json()
+    print(data["route"], data["model"], data["reason"])
+    print(data["content"])</pre>
+<p>Nếu chỉ muốn kiểm tra logic, sau khi cài phụ thuộc của backend, chạy <code>python -m pytest tests/test_gateway_routing.py</code> từ thư mục backend để xem các ca kiểm thử với thành phần giả lập. Các lệnh ở đây là hướng dẫn đọc và thực hành riêng trên máy đã cấu hình.</p></details>
+<details><summary>Thứ tự kiểm tra khi ghép các dịch vụ</summary>
+<ol><li>Đối chiếu tên mô hình và adapter giữa <code>vllm_api/adapters.sh</code>, <code>trtllm_api/.env.example</code> và YAML định tuyến. Kiểm tra từng dịch vụ qua <code>/v1/models</code>.</li><li>Gửi cùng câu hỏi qua tuyến ép buộc và Auto. So sánh các trường route, provider, model và reason. Nếu gặp 404, kiểm tra tên mô hình được công bố trước khi sửa prompt.</li><li>So sánh khi có và không có cache. Tìm trace <code>gateway_classify</code> và <code>gateway_invoke</code>. Một cache hit có thể bỏ qua một hoặc cả hai lời gọi.</li><li>Đo TTFT, TPOT, throughput và chất lượng trên cùng bộ ví dụ. Ghi lại phần cứng, độ dài đầu vào, đầu ra và mức tải để so sánh được.</li></ol></details></div></section><section class="s" id="s-practice">
+<div class="row spread kicker"><span>PHẦN 10</span></div>
+<h2>Tự kiểm tra</h2><div class="item-body">
+<p>Chọn đáp án để xem lời giải. Tiến độ được lưu trên thiết bị nếu trình duyệt cho phép.</p>
+<div class="lab"><div class="row spread"><div class="tabs" id="topics"></div>
+<button id="restart">Làm lại bộ này</button></div><div id="quiz"></div></div></div></section><section class="s" id="s-sources">
+<div class="row spread kicker"><span>PHẦN 11　 /　 AI VIET NAM · AIO 2025</span><button class="slideLink" data-slide="1">Slide 1 ↗</button></div>
+<h2>Tài liệu để đối chiếu</h2><div class="item-body">
+<p><b>Operate LLMs Applications</b> · Module 11, buổi 07, Thuan Duong. Đối chiếu ba bản Markdown với 117 trang slide, đề và đáp án Project, bản ghi có mốc thời gian cùng mã trong <code>aio-llmops</code>.</p>
+<div class="row"><button data-slide="3">Kiến trúc · 3</button><button data-slide="76">Cache · 76</button><button data-slide="95">Benchmark · 95</button><button data-slide="114">Dashboard · 114</button></div>
+<details><summary>Thuật ngữ nhanh</summary><div class="item-glossary"><dl>
+<dt>Token</dt><dd>Đơn vị văn bản do tokenizer tạo ra, có thể là một phần của từ.</dd>
+<dt>Request</dt><dd>Một lần ứng dụng gửi yêu cầu tới hệ thống.</dd><dt>Latency</dt><dd>Độ trễ của một yêu cầu, thường tính bằng ms hoặc giây.</dd>
+<dt>Concurrency</dt><dd>Số yêu cầu đang được xử lý đồng thời.</dd><dt>Cache hit</dt><dd>Tìm thấy kết quả có thể dùng lại tại tầng cache đang xét.</dd>
+<dt>Prefill / Decode</dt><dd>Đọc prompt để lập ngữ cảnh, sau đó sinh các token tiếp theo.</dd>
+<dt>VRAM</dt><dd>Bộ nhớ trên GPU. Một GiB tương ứng 1.073.741.824 byte.</dd>
+<dt>Trace</dt><dd>Dấu vết của một yêu cầu qua từng lời gọi và thời gian thực hiện.</dd></dl></div></details>
+<details><summary>Nguồn số liệu và phạm vi mô phỏng</summary><p>Biểu đồ dùng số ghi trên slide. Đối chiếu tên tuyến với <code>backend/configs/routing_config.yaml</code>, thứ tự cache với <code>backend/api/llm.py</code>, tham số với hai notebook và bước đánh giá với <code>backend/evals</code>. Các mô phỏng chạy trong trình duyệt, không gọi API hay chạy GPU. Bộ 10 câu đầu bám theo Quiz-Solution. Bộ tình huống được biên soạn thêm.</p>
+<div class="row refs"><a href="#s-flow">Kiến trúc</a><a href="#s-gateway">Thực hành</a><a href="#s-scale">Số liệu</a><a href="#s-practice">Tự kiểm tra</a><button class="slideLink" data-slide="1">Xem slide</button></div></details></div></section><nav aria-label="Bài học liên quan" class="other-lessons"><a href="/lessons/">← Tất cả bài học</a><a href="/lessons/PEFT_MCQA/">PEFT cho bài toán trắc nghiệm →</a></nav>
+</main><dialog id="reader" aria-label="Slide bài giảng">
+  <div class="slide-head">
+    <b>Slide bài giảng</b>
+    <button id="wideSlide" aria-pressed="false" title="Mở rộng bảng slide">Mở rộng</button>
+    <button id="close" title="Đóng bảng slide (Esc)" aria-label="Đóng bảng slide">Đóng ×</button>
+  </div>
+  <div class="slide-nav">
+    <button id="prev" title="Trang trước (←)" aria-label="Trang trước">←</button>
+    <label>Trang <select id="page"></select> / <span id="nSlides"></span></label>
+    <button id="next" title="Trang sau (→)" aria-label="Trang sau">→</button>
+  </div>
+  <div id="canvasSlide" tabindex="0" aria-label="Vùng xem slide">
+    <img id="pageImg" alt="" draggable="false">
+  </div>
+  <div class="slide-tools">
+    <button id="zoomOut" aria-label="Thu nhỏ" title="Thu nhỏ (−)">−</button>
+    <output id="scaleSlide" aria-label="Tỉ lệ so với vừa khung">100%</output>
+    <button id="zoomSlide" aria-label="Phóng to" title="Phóng to (+)">+</button>
+    <button id="fitSlide" title="Đưa về vừa khung (0)">Vừa khung</button>
+  </div>
+  <div id="slideStrip" aria-label="Các trang lân cận"></div>
+</dialog>
+<button id="resumeSlide" hidden></button>
+<script type="application/json" id="payload">{"slides":["slides/001.webp","slides/002.webp","slides/003.webp","slides/004.webp","slides/005.webp","slides/006.webp","slides/007.webp","slides/008.webp","slides/009.webp","slides/010.webp","slides/011.webp","slides/012.webp","slides/013.webp","slides/014.webp","slides/015.webp","slides/016.webp","slides/017.webp","slides/018.webp","slides/019.webp","slides/020.webp","slides/021.webp","slides/022.webp","slides/023.webp","slides/024.webp","slides/025.webp","slides/026.webp","slides/027.webp","slides/028.webp","slides/029.webp","slides/030.webp","slides/031.webp","slides/032.webp","slides/033.webp","slides/034.webp","slides/035.webp","slides/036.webp","slides/037.webp","slides/038.webp","slides/039.webp","slides/040.webp","slides/041.webp","slides/042.webp","slides/043.webp","slides/044.webp","slides/045.webp","slides/046.webp","slides/047.webp","slides/048.webp","slides/049.webp","slides/050.webp","slides/051.webp","slides/052.webp","slides/053.webp","slides/054.webp","slides/055.webp","slides/056.webp","slides/057.webp","slides/058.webp","slides/059.webp","slides/060.webp","slides/061.webp","slides/062.webp","slides/063.webp","slides/064.webp","slides/065.webp","slides/066.webp","slides/067.webp","slides/068.webp","slides/069.webp","slides/070.webp","slides/071.webp","slides/072.webp","slides/073.webp","slides/074.webp","slides/075.webp","slides/076.webp","slides/077.webp","slides/078.webp","slides/079.webp","slides/080.webp","slides/081.webp","slides/082.webp","slides/083.webp","slides/084.webp","slides/085.webp","slides/086.webp","slides/087.webp","slides/088.webp","slides/089.webp","slides/090.webp","slides/091.webp","slides/092.webp","slides/093.webp","slides/094.webp","slides/095.webp","slides/096.webp","slides/097.webp","slides/098.webp","slides/099.webp","slides/100.webp","slides/101.webp","slides/102.webp","slides/103.webp","slides/104.webp","slides/105.webp","slides/106.webp","slides/107.webp","slides/108.webp","slides/109.webp","slides/110.webp","slides/111.webp","slides/112.webp","slides/113.webp","slides/114.webp","slides/115.webp","slides/116.webp","slides/117.webp"],"quizzes":[{"name":"Đề dự án","items":[{"q":"Với cùng lượng đầu ra và các điều kiện khác giữ nguyên, tăng tốc độ sinh token của một yêu cầu thường dẫn đến điều gì?","options":["Giảm độ chính xác","Giảm thời gian sinh câu trả lời","Tăng kích thước mô hình","Tăng số token đầu vào"],"correct":1,"why":"Cùng một số token, tốc độ sinh cao hơn giúp hoàn tất phần sinh sớm hơn.","review":"inference"},{"q":"Prefix caching giúp vLLM tối ưu điều gì?","options":["Giảm số tham số","Dùng lại phần tính toán cho tiền tố chung giữa các yêu cầu","Tăng độ chính xác","Giảm kích thước embedding"],"correct":1,"why":"Các khối KV của tiền tố chung còn trong cache có thể được dùng lại.","review":"prefix"},{"q":"Lợi ích chính của suy luận bất đồng bộ là gì?","options":["Tăng tốc huấn luyện","Cho phép xử lý nhiều yêu cầu đồng thời","Giảm số token","Tăng độ chính xác"],"correct":1,"why":"Máy chủ có thể nhận và xử lý việc khác trong lúc chờ một tác vụ.","review":"batch"},{"q":"KV cache lưu gì trong attention?","options":["Gradient","Trọng số mô hình","Key và Value","Toàn bộ tập embedding"],"correct":2,"why":"Key và Value của các vị trí trước được tái sử dụng cho truy vấn hiện tại.","review":"kv"},{"q":"Ở một bước sinh token, tính lại toàn bộ attention cho n vị trí có độ phức tạp nào?","options":["O(1)","O(n)","O(n²)","O(log n)"],"correct":2,"why":"Ma trận attention nhân quả có n(n + 1)/2 cặp hợp lệ.","review":"kv"},{"q":"Với KV cache, chi phí attention cho một token mới tăng thế nào theo n?","options":["O(1)","O(log n)","O(n)","O(n³)"],"correct":2,"why":"Query mới vẫn phải so sánh với các key trong ngữ cảnh.","review":"kv"},{"q":"Nhiều yêu cầu có cùng system prompt dài. Kỹ thuật nào trực tiếp tận dụng điểm chung này?","options":["Chỉ KV cache nội bộ","Prefix caching","FlashAttention","Tokenization"],"correct":1,"why":"Phần đầu trùng nhau giúp tiết kiệm công việc prefill giữa các yêu cầu.","review":"prefix"},{"q":"Đánh đổi chính khi chờ gom thêm yêu cầu vào batch là gì?","options":["Độ chính xác và bộ nhớ","Độ trễ và thông lượng","CPU và GPU","Token và embedding"],"correct":1,"why":"Batch lớn hơn có thể tăng thông lượng nhưng yêu cầu đầu tiên phải chờ.","review":"batch"},{"q":"Prefix cache khác KV cache thông thường ở đâu?","options":["Chỉ dùng khi huấn luyện","Dùng lại phần đầu giữa nhiều yêu cầu thay vì chỉ trong một chuỗi","Lưu gradient thay trọng số","Chỉ dùng với CNN"],"correct":1,"why":"Prefix cache mở rộng việc tái sử dụng KV cho các yêu cầu có tiền tố chung.","review":"prefix"},{"q":"Cặp kỹ thuật nào giúp vLLM đạt thông lượng cao trong bài giảng?","options":["Bỏ attention","Dùng CPU thay GPU","PagedAttention và continuous batching","Cắt token đầu vào"],"correct":2,"why":"Một kỹ thuật quản lý bộ nhớ theo khối, kỹ thuật kia lấp các vị trí trống khi chuỗi kết thúc.","review":"batch"}]},{"name":"Tình huống","items":[{"q":"Theo YAML của dự án, câu giải phương trình được gửi tới đâu?","options":["TensorRT-LLM / chat-sft","vLLM / vi-medqa-lora","vLLM / mathqa-lora","Redis / chat-sft"],"correct":2,"why":"Tuyến math_qa sử dụng adapter mathqa-lora trên vLLM.","review":"flow"},{"q":"Nếu Redis chỉ có quyết định phân loại, bước nào vẫn phải chạy?","options":["Gọi lại classifier","Gọi mô hình của tuyến đã chọn","Huấn luyện LoRA","Tạo bộ dữ liệu mới"],"correct":1,"why":"Cache phân loại không chứa nội dung trả lời.","review":"gateway"},{"q":"Nếu lỗi JSON và lần thử tên tuyến đều thất bại, tuyến dự phòng là gì?","options":["medical_qa","chat","math_qa","Không có tuyến"],"correct":0,"why":"Giá trị default_route trong YAML là medical_qa.","review":"gateway"},{"q":"Mỗi token cần 32 KiB KV. Hai chuỗi độc lập, mỗi chuỗi 65.536 token, cần bao nhiêu?","options":["32 MiB","1 GiB","2 GiB","4 GiB"],"correct":3,"why":"Hai chuỗi có tổng cộng 131.072 token. Nhân 32 KiB được 4 GiB.","review":"kv"},{"q":"Có thể kết luận FlashAttention tự giảm một nửa bộ nhớ chỉ từ slide 6 và 8 không?","options":["Chưa, vì kiểu dữ liệu cũng thay đổi","Có, hai lần dùng cùng tên mô hình","Có, vì tốc độ tăng","Có, vì không có cache"],"correct":0,"why":"Cần giữ cố định kiểu dữ liệu trước khi so sánh.","review":"inference"},{"q":"TTFT là 40 ms, TPOT là 10 ms. Ước tính cho 5 token là bao nhiêu?","options":["40 ms","50 ms","80 ms","90 ms"],"correct":2,"why":"Sau token đầu còn bốn khoảng chờ, nên 40 + 4 × 10 = 80 ms.","review":"scale"},{"q":"Vì sao bộ chấm có thể chấp nhận 2 + 3 = 6 khi mẫu là 2 + 3 = 5?","options":["Mô hình quá nhỏ","Hai câu có chung số 2 và 3","Câu hỏi bị mất","Chỉ xét token đầu"],"correct":1,"why":"Hàm kiểm tra giao của hai tập số mà không xác minh kết quả cuối.","review":"observe"},{"q":"Một adapter mới dùng rank 32, máy chủ giới hạn rank 16. Cần kiểm tra gì trước?","options":["P99 của mạng","Thời gian lưu Redis","Tên dashboard","Giới hạn rank và tài nguyên máy chủ"],"correct":3,"why":"Rank của adapter vượt giới hạn cấu hình đang dùng.","review":"adapters"}]}],"storage":"lesson.b1c855ba0bff7126563b"}</script><script>'use strict';
+const $=id=>document.getElementById(id), put=(id,s)=>$(id).innerHTML=s,val=id=>+$(id).value,fmt=(v,d=4)=>v.toLocaleString('vi-VN',{maximumFractionDigits:d}), arr=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''), mobile=()=>window.innerWidth<=650
+function tab(id,names,fn,idx=0){
+ put(id,names.map(n=>'<button>'+n+'</button>').join(''))
+ let btns=[...$(id).children]
+ function show(i){btns.forEach((b,j)=>b.setAttribute('aria-pressed',i==j));fn(i)}
+ btns.forEach((b,i)=>b.onclick=()=>show(i))
+ if(idx>=0)show(idx)
+}
+function bind(ids,fn){ids.split(' ').forEach(id=>$(id).oninput=fn);fn()}
+const ink='var(--ink)',muted='var(--muted)',teal='var(--teal)',rust='var(--rust)'
+const svg=(w,h,content,title)=>'<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+title+'">'+content+'</svg>'
+const txt=(x,y,s,f=16,c=ink,b=500,a='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" font-size="'+f+'" font-weight="'+b+'" text-anchor="'+a+'">'+s+'</text>'
+const path=(d,c=muted,w=1.5,extra='')=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-linejoin="round" stroke-linecap="round" '+extra+'/>'
+const box=(x,y,w,h,c='var(--panel)',line='var(--outline)',r=8)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" stroke="'+line+'"/>'
+const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+const stats=(pairs)=>'<div class="stats">'+pairs.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div>'
+
+const safe = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const lessonData = JSON.parse($('payload').textContent)
+function followReading(){
+  const sections = Array.from(document.querySelectorAll('section.s'))
+  const links = Array.from($('toc').children)
+  let last = -1
+  function update(){
+    const total = document.documentElement.scrollHeight - innerHeight
+    $('progress').style.width = (total>0 ? 100*scrollY/total : 0)+'%'
+    let i = 0
+    sections.forEach((s,k)=>{ if(s.getBoundingClientRect().top<=135) i=k })
+    if(total>0 && scrollY>=total-2)i=sections.length-1
+    if(i===last)return
+    last=i
+    links.forEach((a,k)=>{
+      a.classList.toggle('current',k===i)
+      if(i===k)a.setAttribute('aria-current','location')
+      else a.removeAttribute('aria-current')
+    })
+    if(innerWidth<=900||document.body.classList.contains("with-slides"))$('toc').scrollLeft=links[i].offsetLeft-12
+    else {
+      const r=links[i].getBoundingClientRect()
+      if(r.bottom>innerHeight || r.top<0)document.querySelector('aside').scrollTop+=r.top-100
+    }
+  }
+  window.addEventListener('scroll',update,{passive:true})
+  window.addEventListener('resize',update)
+  window.addEventListener('load',update)
+  new ResizeObserver(update).observe(document.querySelector('main'))
+  update()
+}
+function setupSlides(slides, lessonKey) {
+  if (!slides.length) return
+  const panel=$('reader'), image=$('pageImg'), viewport=$('canvasSlide'), page=$('page')
+  const main=document.querySelector('main'), side=document.querySelector('aside'), book=side.querySelector('.book')
+  const small=matchMedia('(max-width:1000px)')
+  const key='slides.v2.'+lessonKey+'.'+slides.length
+  const valid=n=>Number.isInteger(n) && n>=1 && n<=slides.length
+  let current=1, zoom=100, opener=null, original=null, openY=0, dragging=null, visited=false
+  const positions=new Map()
+  let saved
+  try { saved=JSON.parse(localStorage.getItem(key)) } catch {}
+  if(saved && valid(saved.page)){
+    current=saved.page; visited=true
+    if(Number.isFinite(saved.zoom) && saved.zoom>=50 && saved.zoom<=400) zoom=saved.zoom
+  }
+  $('nSlides').textContent=slides.length
+  page.replaceChildren(...slides.map((_,i)=>new Option(i+1,i+1)))
+  book.setAttribute('data-resume','')
+  book.removeAttribute('data-slide')
+  const resume=$('resumeSlide')
+  function syncResume(){
+    if(!visited)return
+    book.innerHTML='Mở lại slide '+current+' <span>↗</span>'
+    resume.textContent='Mở lại slide '+current
+    resume.hidden=panel.open
+  }
+  syncResume()
+  function save(){
+    try { localStorage.setItem(key,JSON.stringify({page:current,zoom})) } catch {}
+    syncResume()
+  }
+
+  // Only link references to pages present in this lesson, never code or existing links.
+  const pattern=/\bslides?(?:\s+PDF)?(?:\s+trang)?\s*#?\s*\d+(?!\d|[.,]\d)(?:(?:\s*[-–—,/]\s*|\s+(?:và|đến|tới|and)\s+)\d+(?!\d|[.,]\d))*/gi
+  function linkNode(node){
+    if(!node.parentElement || node.parentElement.closest('a,button,pre,code,svg,script,style,input,textarea,select,summary,[data-no-slides],[contenteditable]'))return
+    const str=node.data
+    if(!/slide/i.test(str))return
+    let pos=0
+    const fragment=document.createDocumentFragment()
+    for(const ref of str.matchAll(pattern)){
+      for(const num of ref[0].matchAll(/\d+/g)){
+        const n=Number(num[0])
+        if(!valid(n))continue
+        const start=ref.index+(num.index===ref[0].search(/\d/)?0:num.index)
+        const end=ref.index+num.index+num[0].length
+        fragment.append(str.slice(pos,start))
+        const link=document.createElement('a')
+        link.className='slide-ref';link.href='#reader';link.dataset.slide=n
+        link.setAttribute('aria-controls','reader')
+        link.setAttribute('aria-label','Mở slide '+n)
+        link.title='Mở slide '+n+' trong bảng bên phải'
+        link.textContent=str.slice(start,end)
+        fragment.append(link);pos=end
+      }
+    }
+    if(pos){fragment.append(str.slice(pos));node.replaceWith(fragment)}
+  }
+  function findRefs(root){
+    if(root.nodeType===3){linkNode(root);return}
+    if(root.nodeType!==1||root.closest('svg,a,button,code,pre'))return
+    const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
+    const nodes=[]
+    while(walk.nextNode())nodes.push(walk.currentNode)
+    nodes.forEach(linkNode)
+  }
+  findRefs(main)
+  new MutationObserver(records=>{
+    for(const change of records) for(const node of change.addedNodes){
+      if(node.isConnected)findRefs(node)
+    }
+  }).observe(main,{childList:true,subtree:true})
+
+  // Keep the reading anchor in place during column reflow. Restore exact pixels on exit
+  // unless the learner deliberately moved to a different paragraph in the meantime.
+  function anchor(preferred){
+    const candidates=[...main.querySelectorAll('h1,h2,h3,p,details>summary,.lab,pre,table,.formula,.kicker')]
+    const visible=e=>e.getBoundingClientRect().height>0 && e.getBoundingClientRect().bottom>70 && e.getBoundingClientRect().top<innerHeight
+    const el=preferred&&main.contains(preferred)&&visible(preferred)?preferred:candidates.find(visible)
+    return {el,top:el?.getBoundingClientRect().top,y:window.scrollY}
+  }
+  function restore(a,exact){
+    const y=exact || !a.el?.isConnected ? a.y : window.scrollY+a.el.getBoundingClientRect().top-a.top
+    window.scrollTo({top:y,behavior:'instant'})
+  }
+  function background(){
+    const block=panel.open&&(small.matches||panel.classList.contains('wide'))
+    main.inert=block;side.inert=block
+    panel.setAttribute('aria-modal',String(block))
+  }
+  function highlight(){
+    main.querySelectorAll('a.slide-ref').forEach(a=>{
+      if(panel.open && Number(a.dataset.slide)===current)a.setAttribute('aria-current','true')
+      else a.removeAttribute('aria-current')
+    })
+  }
+  function keepView(){
+    if(!panel.open || !image.naturalWidth || !viewport.clientWidth)return
+    positions.set(current,{zoom,x:viewport.scrollLeft,y:viewport.scrollTop})
+  }
+  function restoreView(){
+    size(true)
+    const point=positions.get(current)
+    if(point && point.zoom===zoom){
+      viewport.scrollLeft=point.x
+      viewport.scrollTop=point.y
+    }
+  }
+  function closePanel(){
+    if(!panel.open)return
+    keepView()
+    const same=Math.abs(scrollY-openY)<2
+    const a=same?original:anchor()
+    panel.close()
+    document.documentElement.classList.remove('slide-wide')
+    panel.classList.remove('wide')
+    document.body.classList.remove('with-slides')
+    background()
+    syncResume()
+    highlight()
+    if(same && opener?.isConnected)opener.focus({preventScroll:true})
+    restore(a,same)
+  }
+
+  function size(center=true){
+    if(!panel.open || !image.naturalWidth)return
+    const w=viewport.clientWidth,h=viewport.clientHeight
+    const cx=(viewport.scrollLeft+w/2)/Math.max(1,viewport.scrollWidth)
+    const cy=(viewport.scrollTop+h/2)/Math.max(1,viewport.scrollHeight)
+    const fit=Math.min(w-12,(h-12)*image.naturalWidth/image.naturalHeight)
+    image.style.width=Math.max(10,fit*zoom/100)+'px'
+    viewport.scrollLeft=(center ? 0.5 : cx)*viewport.scrollWidth-w/2
+    viewport.scrollTop=(center ? 0.5 : cy)*viewport.scrollHeight-h/2
+    viewport.classList.toggle('pannable',viewport.scrollWidth>w+1||viewport.scrollHeight>h+1)
+  }
+  function setZoom(n){
+    zoom=Math.min(400,Math.max(50,n))
+    $('scaleSlide').textContent=zoom+'%'
+    $('zoomOut').disabled=zoom<=50
+    $('zoomSlide').disabled=zoom>=400
+    size(zoom===100)
+    save()
+  }
+  function thumbs(){
+    const strip=$('slideStrip')
+    const begin=Math.max(1,Math.min(current-2,slides.length-4))
+    strip.replaceChildren()
+    for(let i=begin;i<=Math.min(begin+4,slides.length);i++){
+      const b=document.createElement('button'), mini=new Image()
+      mini.src=slides[i-1];mini.alt=''
+      b.setAttribute('aria-label','Xem slide '+i)
+      if(i===current)b.setAttribute('aria-current','page')
+      b.append(mini,String(i))
+      b.onclick=()=>{show(i);strip.querySelector('[aria-current=page]').focus({preventScroll:true})}
+      strip.append(b)
+    }
+  }
+  function show(n,trigger){
+    if(!valid(n))return
+    const opening=!panel.open
+    if(!opening)keepView()
+    if(opening){
+      opener=trigger || document.activeElement
+      original=anchor(opener)
+      panel.show()
+      document.body.classList.add('with-slides')
+      background()
+      restore(original,small.matches)
+      openY=scrollY
+      $('wideSlide').setAttribute('aria-pressed','false')
+      $('wideSlide').textContent='Mở rộng'
+      $('close').focus({preventScroll:true})
+    }
+    current=n;visited=true
+    page.value=n
+    $('prev').disabled=n===1
+    $('next').disabled=n===slides.length
+    image.alt='Slide '+n+' · '+document.title
+    if(image.dataset.page!==String(n)){
+      image.dataset.page=n
+      image.onload=restoreView
+      image.src=slides[n-1]
+    }
+    thumbs()
+    highlight()
+    setZoom(zoom)
+    restoreView()
+  }
+
+  document.addEventListener('click',e=>{
+    const trigger=e.target.closest('[data-slide],[data-resume],#resumeSlide')
+    if(!trigger)return
+    const n=trigger.hasAttribute('data-slide')?Number(trigger.dataset.slide):current
+    if(!valid(n))return
+    e.preventDefault()
+    show(n,trigger)
+  })
+  $('close').onclick=closePanel
+  $('prev').onclick=()=>show(current-1)
+  $('next').onclick=()=>show(current+1)
+  page.onchange=()=>show(Number(page.value))
+  $('zoomOut').onclick=()=>setZoom(zoom-25)
+  $('zoomSlide').onclick=()=>setZoom(zoom+25)
+  $('fitSlide').onclick=()=>setZoom(100)
+  $('wideSlide').onclick=()=>{
+    const wide=panel.classList.toggle('wide')
+    document.documentElement.classList.toggle('slide-wide',wide)
+    $('wideSlide').setAttribute('aria-pressed',String(wide))
+    $('wideSlide').textContent=wide?'Thu gọn':'Mở rộng'
+    background()
+    size()
+  }
+  image.onclick=e=>{
+    if(e.detail>1 || zoom>100)return
+    const r=image.getBoundingClientRect()
+    const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
+    setZoom(200)
+    viewport.scrollLeft=x*image.clientWidth-viewport.clientWidth/2
+    viewport.scrollTop=y*image.clientHeight-viewport.clientHeight/2
+  }
+  viewport.addEventListener('wheel',e=>{
+    if(e.ctrlKey){e.preventDefault();setZoom(zoom+(e.deltaY<0?25:-25))}
+  },{passive:false})
+  viewport.onpointerdown=e=>{
+    if(e.pointerType==='touch'||e.button!==0||e.target!==image||!viewport.classList.contains('pannable'))return
+    dragging={x:e.clientX+viewport.scrollLeft,y:e.clientY+viewport.scrollTop}
+    viewport.setPointerCapture(e.pointerId)
+    viewport.classList.add('panning')
+  }
+  viewport.onpointermove=e=>{
+    if(!dragging)return
+    viewport.scrollLeft=dragging.x-e.clientX
+    viewport.scrollTop=dragging.y-e.clientY
+  }
+  viewport.onlostpointercapture=()=>{dragging=null;viewport.classList.remove('panning')}
+  document.addEventListener('keydown',e=>{
+    if(!panel.open||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey)return
+    if(e.key==='Escape'){e.preventDefault();closePanel();return}
+    if(e.target.closest('input,textarea,select,[contenteditable]'))return
+    if(e.key==='ArrowLeft')show(current-1)
+    else if(e.key==='ArrowRight')show(current+1)
+    else if(['+','='].includes(e.key))setZoom(zoom+25)
+    else if(e.key==='-')setZoom(zoom-25)
+    else if(e.key==='0')setZoom(100)
+    else return
+    e.preventDefault()
+  })
+  new ResizeObserver(()=>size(false)).observe(viewport)
+  small.addEventListener('change',background)
+}
+
+function setupQuiz(groups,key){
+  if(!groups.length)return
+  const fresh=i=>({list:groups[i].items.map((_,j)=>j), answers:{},pos:0})
+  let states=groups.map((_,i)=>fresh(i)),current=0
+  try{
+    const saved=JSON.parse(localStorage.getItem(key))
+    if(Array.isArray(saved) && saved.length===groups.length && saved.every((s,i)=>
+      s.answers && s.list.length && Number.isInteger(s.pos) && s.pos>=0 && s.pos<=s.list.length &&
+      s.list.every(j=>Number.isInteger(j)&&groups[i].items[j]))) states=saved
+  }catch{}
+  function render(){
+    const s=states[current], qs=groups[current].items, out=$('quiz')
+    const {list,answers,pos}=s, idx=list[pos], n=list.length
+    const done=list.filter(j=>j in answers), wrong=done.filter(j=>answers[j]!==qs[j].correct)
+    const score=done.length-wrong.length
+    const total=groups.reduce((acc,g)=>acc+g.items.length,0)
+    put('qStat','Đã trả lời '+states.reduce((acc,x)=>acc+Object.keys(x.answers).length,0)+' / '+total+' câu')
+    try{localStorage.setItem(key,JSON.stringify(states))}catch{}
+    if(pos===n){
+      out.innerHTML='<h3>Bạn trả lời đúng '+score+' / '+n+' câu.</h3>'+
+        (wrong.length?'<button id="redo">Ôn lại '+wrong.length+' câu sai</button> ':'')+
+        '<button id="review">Xem lại lời giải</button>'
+      if(wrong.length)$('redo').onclick=()=>{wrong.forEach(j=>delete answers[j]);s.list=wrong;s.pos=0;render()}
+      $('review').onclick=()=>{s.pos=0;render()}
+      return
+    }
+    const q=qs[idx], locked=idx in answers, letter=j=>String.fromCharCode(65+j)
+    out.innerHTML='<div class="row spread note"><span>Câu '+(pos+1)+' / '+n+'</span><span>Đúng '+score+' / '+done.length+' câu đã làm</span></div><h3>'+safe(q.q)+'</h3>'+
+      q.options.map((o,j)=>{
+        let style=locked?(q.correct===j?'good':answers[idx]===j?'bad':''):''
+        return '<button class="choice '+style+'" '+(locked?'disabled':'')+'><b>'+letter(j)+'</b><span>'+safe(o)+'</span></button>'
+      }).join('')+
+      '<div role="status">'+(locked?'<div class="cal"><b>'+(answers[idx]===q.correct?'Chính xác.':'Bạn chọn '+letter(answers[idx])+'. Đáp án đúng là '+letter(q.correct)+'.')+'</b> '+safe(q.why)+' <a href="#s-'+q.review+'">Ôn lại bài</a></div>':'')+'</div>'+
+      '<div class="row spread"><button id="qPrev" '+(!pos?'disabled':'')+'>← Câu trước</button><button id="qNext" class="primary" '+(!locked?'disabled':'')+'>'+(pos+1===n?'Xem kết quả':'Câu tiếp →')+'</button></div>'
+    out.querySelectorAll('.choice').forEach((b,j)=>b.onclick=()=>{answers[idx]=j;render();$('qNext').focus({preventScroll:true})})
+    $('qPrev').onclick=()=>{s.pos--;render()}
+    $('qNext').onclick=()=>{s.pos++;render()}
+  }
+  tab('topics',groups.map(g=>safe(g.name)+' · '+g.items.length),i=>{current=i;render()})
+  $('restart').onclick=()=>{states[current]=fresh(current);render()}
+}
+followReading()
+setupSlides(lessonData.slides,document.title)
+setupQuiz(lessonData.quizzes, lessonData.storage)
+
+function lineChart(id,{x,series,axis='Bước',unit='',digits=4}){
+  if(x.length<2 || !series.length || series.some(s=>s.values.length!==x.length || !s.values.every(Number.isFinite)))throw Error('Kiểm tra số mốc và dữ liệu biểu đồ '+id)
+  const host=$(id),colors=[teal,rust,'var(--chart-purple)','var(--chart-blue)']
+  host.innerHTML='<div class="plot"></div><div class="row plot-labels" aria-live="polite"></div><label>'+safe(axis)+' <output></output><input type="range" min="0" max="'+(x.length-1)+'" value="'+(x.length-1)+'"></label>'
+  const range=host.querySelector('input'),plot=host.querySelector('.plot')
+  const all=series.flatMap(s=>s.values),lo=Math.min(...all),hi=Math.max(...all)
+  const pad=(hi-lo||Math.abs(hi)||1)*0.08
+  const label=v=>fmt(v,digits)
+  const left=Math.max(50,Math.max(...[lo-pad,hi+pad].map(v=>label(v).length))*8+12)
+  function draw(){
+    const at=+range.value,w=Math.max(340,host.clientWidth),h=260
+    const X=j=>left+(w-left-36)*j/(x.length-1),Y=v=>220-195*(v-lo+pad)/(hi-lo+2*pad)
+    const tick=Math.ceil(x.length/Math.max(2,Math.floor((w-left)/70)))
+    let parts=arr(5,j=>{
+      const v=lo-pad+j*(hi-lo+2*pad)/4
+      return path('M'+left+' '+Y(v)+'H'+(w-36),'var(--grid)',1)+txt(left-7,Y(v)+4,label(v),13,muted,500,'end')
+    })
+    parts+=arr(x.length,j=>j%tick===0?txt(X(j),246,safe(x[j]),13,muted):'')
+    parts+=path('M'+X(at)+' 15V220',muted,1,'stroke-dasharray="4 4"')
+    series.forEach((s,i)=>{
+      const c=colors[i%colors.length],v=s.values
+      parts+=path('M'+v.map((y,j)=>X(j)+' '+Y(y)).join('L'),c,2.6,'stroke-dasharray="'+['none','7 4','2 4','10 4 2 4'][i%4]+'"')
+      parts+=dot(X(at),Y(v[at]),5,c)
+    })
+    plot.innerHTML=svg(w,h,parts,'Biểu đồ theo '+safe(axis)+' '+safe(unit))
+    host.querySelector('output').textContent=x[at]
+    host.querySelector('.plot-labels').innerHTML=series.map((s,i)=>'<span style="color:'+colors[i%4]+'">'+['━','┅','┈','┉'][i%4]+' '+safe(s.name)+' <b>'+label(s.values[at])+' '+safe(unit)+'</b></span>').join('')
+    plot.onclick=e=>{const b=plot.getBoundingClientRect();range.value=Math.round(((e.clientX-b.left)*w/b.width-left)/(w-left-36)*(x.length-1));draw()}
+  }
+  range.oninput=draw
+  window.addEventListener('resize',draw)
+  draw()
+}
+;(() => {
+const mint='var(--panel-green)', peach='var(--panel-orange)',frame='var(--outline)',panel='var(--panel)',gridColor='var(--grid)'
+const routes={
+ math_qa:['vLLM','mathqa-lora'],medical_qa:['vLLM','vi-medqa-lora'],chat:['TensorRT-LLM','chat-sft']
+}
+const examples=[
+ ['math_qa','2x + 3 = 11'],
+ ['medical_qa','Giải phẫu học là gì?'],
+ ['chat','Xin chào!']
+]
+let choice=0
+function rack(x,y,c,active){
+ const orange=c===rust
+ const [a,b,d,edge]=!active?['var(--bg-elev-2)',gridColor,frame,muted]:orange?['#ffdaa5','#f6a652','#dd7c30','#a95114']:['#a2ece1','#58c2b5','#24988e','#126e68']
+ let r='<g transform="translate('+x+' '+y+')" opacity="'+(active?1:.53)+'">'
+ for(let i=2;i>=0;i--){
+ let t=i*18
+ r+='<g transform="translate(0 '+t+')" stroke="'+edge+'" stroke-width="1.1" stroke-linejoin="round"><path fill="'+a+'" d="M-49 0 0 -20 49 0 0 20Z"/><path fill="'+b+'" d="M-49 0 0 20v13l-49 -20Z"/><path fill="'+d+'" d="M0 20 49 0v13L0 33Z"/>'+path('M-40 10l19 8',edge,2)+dot(-10,23,2,active?'#fff9dd':panel)+arr(5,j=>path('M'+(10+6*j)+' '+(20-2.45*j)+'v5',edge,1.45))+'</g>'
+ }
+ return r+path('M-30 0l30 -12 30 12 -30 12Z M-14 0l14 -6 14 6 -14 6Z',edge,1.1)+'</g>'
+}
+function tracePath(d,on,color=teal){
+ return path(d,on?color:gridColor,on?2.8:1.6,on?'':'stroke-dasharray="5 5"')+(on?path(d,panel,1.8,'class="travel" stroke-dasharray="4 20"'):'')
+}
+function flow(){
+ const [route,q]=examples[choice],hit=$('warm').checked,isChat=route==='chat',c=hit?rust:teal
+ $('exampleText').textContent='“'+(choice===0?'Giải phương trình ':'')+q+'”'
+ const small=$('flowMap').clientWidth<560
+ let s=''
+ if(!small){
+  s+=box(6,92,203,118,panel,frame,12)+txt(108,120,'GRADIO',13,muted,700)+txt(108,153,q,choice===1?18:22,ink,700)+txt(108,187,'POST /v1/chat',15,teal,600)
+  s+=tracePath('M209 150H312',true)+path('M303 144l9 6 -9 6',teal,2)
+  s+=box(316,96,156,108,panel,c,16)+box(324,104,140,92,hit?peach:mint,'none',11)
+  for(let j=0;j<4;j++)s+=path('M'+(360+j*22)+' 96v-10M'+(360+j*22)+' 204v10',c,3)
+  s+=txt(394,142,'Gateway',22,ink,700)+txt(394,169,'FastAPI',16,c,600)
+  s+=tracePath('M394 86V51H472',true,hit?rust:teal)+box(472,30,106,42,hit?peach:panel,hit?rust:frame,9)+txt(525,57,'Redis',17,hit?rust:muted,650)
+  s+=txt(394,244,hit?'Cache hit':'Cache miss',16,c,650)
+  let upper=!isChat&&!hit,lower=isChat&&!hit
+  s+=tracePath('M472 150H544Q559 150 559 135V94Q559 80 574 80H625',upper)
+  s+=tracePath('M472 150H544Q559 150 559 165V208Q559 223 574 223H625',lower,rust)
+  s+=dot(559,150,4.5,hit?frame:isChat?rust:teal)
+  s+=rack(672,55,teal,upper)+rack(672,198,rust,lower)
+  s+=txt(737,75,'vLLM',18,upper?teal:muted,700,'start')+txt(737,98,'Multi-LoRA',14,muted,500,'start')
+  s+=txt(737,217,'TensorRT-LLM',17,lower?rust:muted,700,'start')+txt(737,240,'Chat',14,muted,500,'start')
+ }else{
+  s+=box(5,5,326,48,panel,frame)+txt(168,35,q,18,ink,700)+tracePath('M168 53v32',true)
+  s+=box(92,85,152,50,hit?peach:mint,c)+txt(168,116,hit?'Redis · hit':'Gateway',18,ink,700)
+  s+=tracePath('M168 135v22H81v39',!isChat&&!hit)+tracePath('M168 135v22h87v39',isChat&&!hit,rust)
+  s+=rack(81,216,teal,!isChat&&!hit)+rack(255,216,rust,isChat&&!hit)+txt(81,313,'vLLM',17,ink,650)+txt(255,313,'TensorRT-LLM',17,ink,650)
+ }
+ put('flowMap',svg(small?336:868,small?329:296,s,'Đường đi của câu hỏi '+q+' qua FastAPI tới '+(hit?'Redis':routes[route][0])))
+ put('flowData',stats([['Tuyến',route],['Nơi trả kết quả',hit?'Redis':routes[route][0]],['Lượt gọi mô hình',hit?'0':'2']])+'<div class="flowMessage">'+(hit?'Gateway trả lại phản hồi đã lưu. Bỏ qua cả phân loại và sinh đáp án.':'<b>routing-classifier</b> chọn tuyến, sau đó <b>'+routes[route][1]+'</b> sinh câu trả lời.')+'</div>')
+}
+tab('cases',['Toán','Y khoa','Trò chuyện'],i=>{choice=i;flow()})
+$('warm').onchange=flow
+new ResizeObserver(flow).observe($('flowMap'))
+function bars(id,names,values,unit,focus=-1,digits=2){
+ let max=Math.max(...values)
+ put(id,names.map((n,i)=>'<div class="meter"><span>'+n+'</span><div class="rail">'+(values[i]===null?'':('<div style="width:'+values[i]*100/max+'%;background:'+(i===focus?'var(--chart-orange)':'var(--teal)')+'"></div>'))+'</div><b>'+(values[i]===null?'ALL':fmt(values[i],digits)+' '+unit)+'</b></div>').join(''))
+}
+const inferNames=['Ban đầu','torch.compile','FlashAttention 2','Lượng tử hóa','vLLM']
+tab('inferTabs',['Token/giây','Thời gian','Bộ nhớ GPU'],i=>{
+ bars('inferBars',inferNames,[[56.05,56.05,86.23,85.91,167.51],[4.57,4.57,2.97,2.98,1.53],[4.63,4.63,2.33,1.4,null]][i],['tok/s','giây','GB'][i],i===2?3:4)
+ put('inferNote',['<b>Gần 3 lần.</b> 167,51 / 56,05 ≈ 2,99. Đây là tốc độ sinh trong ví dụ một câu hỏi.','<b>Tiết kiệm 3,04 giây</b> khi so vLLM với cấu hình gốc. Thời gian ngắn hơn thì tốt hơn.','<b>1,4 GB</b> là mức thấp nhất trong các số đã ghi. Không có số cụ thể cho vLLM nên không xếp hạng hàng đó.'][i])
+})
+let continuous=true
+function schedule(){
+ const a=val('longest'),lens=[a,2,3,2],starts=[0,0],slots=[0,1]
+ const free=[a,2]
+ for(let j=2;j<4;j++){
+  let slot=continuous?(free[0]<=free[1]?0:1):j-2
+  let st=continuous?free[slot]:a
+  starts.push(st);slots.push(slot);free[slot]=st+lens[j]
+ }
+ let total=Math.max(...free),end=a+3
+ put('longN',a+' token')
+ put('schedule',arr(2,k=>'<div class="lane"><b>Vị trí '+(k+1)+'</b><div style="grid-template-columns:repeat('+end+',1fr)">'+arr(end,n=>{
+  let i=lens.findIndex((l,j)=>slots[j]===k&&starts[j]<=n&&n<starts[j]+l)
+  return '<span class="'+(i<0?'empty':i<2?'used':'new')+'">'+(i<0?'·':'ABCD'[i])+'</span>'
+ })+'</div></div>')+'<div class="note">Mỗi ô là một bước. Dấu chấm là vị trí trống. Trục thời gian giữ theo lô cố định.</div>')
+ put('batchStats',stats([['C bắt đầu','Bước '+(starts[2]+1)],['D hoàn tất','Bước '+(starts[3]+2)],['Cả lô xong',total+' bước']]))
+}
+tab('batchTabs',['Lô cố định','Ghép liên tục'],i=>{continuous=i===1;schedule()},1)
+$('longest').oninput=schedule
+$('batchReset').onclick=()=>{$('longest').value=8;$('batchTabs').lastElementChild.click()}
+bind('tasks',()=>{
+ let n=val('tasks'),base=1235814400,delta=11272192
+ put('tasksN',n)
+ bars('adapterBars',['Gộp từng bản','Chung mô hình'],[base*n/1e9,(base+n*delta)/1e9],'tỉ',1,3)
+ put('adapterInfo',n===1?'Một bản đã gộp chỉ cần trọng số nền sau khi cộng cập nhật. Tách riêng còn phải giữ adapter.':'Với '+n+' nhiệm vụ, dùng chung nền giảm khoảng <b>'+fmt((1-(base+n*delta)/(base*n))*100,1)+'%</b> số tham số lưu so với '+n+' bản đã gộp.')
+})
+function attn(){
+ let n=val('nkv'),d=134/n
+ put('nkvN',n)
+ put('attentionGrid',svg(336,181,arr(2,j=>txt(83+j*170,19,j?'Đã lưu K, V':'Tính lại tất cả',13,ink,650)+arr(n,y=>arr(y+1,x=>box(16+170*j+x*d,33+y*d,d-1,d-1,j===0?'var(--chart-orange)':y===n-1?teal:gridColor,'none',1.5)))),'So sánh số cặp query và key trong một bước'))
+ put('attNote','Tính lại cần <b>'+n*(n+1)/2+' cặp</b>. Có KV cache, chỉ cần <b>'+n+' cặp</b>. Phần màu xám là các hàng không phải tính lại.')
+}
+bind('nkv',attn)
+$('kvReset').onclick=()=>{$('nkv').value=7;attn()}
+bind('ctx users',()=>{
+ const n=1024*2**val('ctx'),u=val('users'),one=n/32768,total=one*u
+ put('ctxN',fmt(n)+' token');put('usersN',u)
+ const mem=x=>x<1?fmt(x*1024)+' MiB':fmt(x)+' GiB'
+ put('kvMemory',stats([['Mỗi token','32 KiB'],['Mỗi chuỗi',mem(one)],['Tổng KV',mem(total)]])+'<div class="cal">Nếu dành riêng 8 GiB cho KV, '+(total<=8?'các chuỗi này vừa trong ngân sách. Còn '+mem(8-total)+'.':'cần thêm '+mem(total-8)+' hoặc phải giảm số chuỗi hay độ dài.')+'</div>')
+})
+
+bind('changePrefix',()=>{
+ let change=$('changePrefix').checked, seen=new Set(),hits=[]
+ put('prefixVisual',['What is student','I want scream','What is student today'].map((suffix,i)=>{
+  const tokens=('You are AI assistant . You are AI assistant . '+suffix).split(' ')
+  if(i===2&&change)tokens[0]='We'
+  let h=0
+  const blocks=arr(Math.ceil(tokens.length/4),j=>{
+   const key=tokens.slice(0,4*(j+1)).join(' '),full=tokens.length>=4*(j+1)
+   const match=full&&seen.has(key)
+   if(match)h++
+   if(full)seen.add(key)
+   return '<span class="'+(!full?'partial':match?'used':'new')+'">'+tokens.slice(j*4,j*4+4).join(' ')+'</span>'
+  })
+  hits.push(h)
+  return '<div class="groupTitle">Lượt '+(i+1)+' · Dùng lại '+h+' khối</div><div class="blocks">'+blocks+'</div>'
+ }).join(''))
+ put('prefixNote','Số khối dùng lại là <b>['+hits.join(', ')+']</b>. '+(change?'“We” thay “You” ở đầu nên cả ba khối đầy ở lượt cuối đều phải tính lại.':'Ở lượt cuối chỉ còn “student today” cần xử lý mới trong ví dụ này.'))
+})
+tab('evict',['sys · 2, 9, 1','a · 0, 3, 2','b · 0, 3, 4','c · 0, 7, 1'],i=>put('victim',['Khối sys vẫn có hai yêu cầu dùng. Hãy tìm khối có số tham chiếu bằng 0.','Khối a có cùng mốc 3 với b. Trong hai khối này, khối nào có độ sâu lớn hơn?','Đúng. Khối b không có ai dùng, có lần dùng cũ nhất và nằm sâu hơn a.','Khối c mới dùng ở mốc 7, gần hơn mốc 3 của a và b.'][i]),-1)
+let draftMode=0
+function draft(){
+ const k=val('draftK'),ctx=[1,2,3],t=c=>(c.reduce((a,b)=>a+b,0)*7+c.length)%50
+ let calls=0,demo
+ while(ctx.length<33){
+  const preview=[...ctx],guesses=[]
+  for(let j=0;j<k;j++){
+   const guess=(t(preview)+Number(draftMode===2||(draftMode===0&&preview.length%3===0)))%50
+   guesses.push(guess);preview.push(guess)
+  }
+  let ok=0,expect
+  for(let j=0;j<k;j++){
+   expect=t(ctx);ctx.push(expect)
+   if(guesses[j]!==expect)break
+   ok++
+  }
+  if(ok===k){expect=t(ctx);ctx.push(expect)}
+  calls++
+  if(calls===2||!demo)demo={guesses,ok,expect,round:calls}
+ }
+ const {guesses,ok,expect,round}=demo
+ put('draftKN',k)
+ put('draftTokens','<div class="groupTitle">Lượt kiểm tra '+round+' · Các số là mã token</div><div class="tokensLL">'+guesses.map((v,j)=>'<div class="'+(j<ok?'used':j===ok?'new':'partial')+'"><b>'+v+'</b><small>'+(j<ok?'Giữ':j===ok?'Sai':'Bỏ')+'</small></div>').join('')+'</div>')
+ put('draftNote',ok===k?'Cả '+k+' token đều đúng. Mô hình chính sinh thêm token '+expect+'.':'Giữ '+ok+' token đầu, sửa mã '+guesses[ok]+' thành <b>'+expect+'</b> rồi dừng lượt kiểm tra này.')
+ put('draftStats',stats([['Mục tiêu','30 token'],['Chạy thường','30 lượt'],['Có bản nháp',calls+' lượt']]))
+}
+tab('draftMode',['Sai định kỳ','Đúng hết','Sai ngay'],i=>{draftMode=i;draft()})
+$('draftK').oninput=draft
+const devices=['RTX 3060','1 × A5000','2 × A5000']
+const measurements=[
+ ['Thời gian chạy','s',[833.59,499.93,333.54]],
+ ['Đầu ra','token',[182854,183599,180488]],
+ ['Yêu cầu/giây','req/s',[1.20,2,3]],
+ ['Token sinh/giây','tok/s',[219.36,367.25,541.13]],
+ ['Tổng token/giây','tok/s',[477.51,797.71,1186.32]],
+ ['TTFT','ms',[63.82,31.57,28.08]],
+ ['TPOT','ms',[22.50,13.52,9.09]]
+]
+tab('gpuTabs',['Yêu cầu/s','Đầu ra/s','Tổng token/s','TTFT','TPOT'],i=>{
+ const [name,unit,values]=measurements[i+2]
+ bars('gpuBars',devices,values,unit,2)
+ put('gpuNote',['<b>3 yêu cầu/giây</b> là thông lượng hoàn thành của hai A5000. Tốc độ gửi mục tiêu 10 yêu cầu/giây không đảm bảo hệ thống xử lý kịp.','Thêm A5000 thứ hai cho tốc độ sinh <b>gấp 1,47 lần</b> so với một A5000 ở mức tải này.','Tổng thông lượng tăng <b>1,49 lần</b> khi dùng hai A5000 thay cho một. Đại lượng này cộng token đầu vào và đầu ra.','Người dùng chờ ít hơn <b>3,49 ms</b> tới token đầu khi chuyển từ một sang hai A5000.','Sau token đầu, mỗi token cần ít hơn <b>4,43 ms</b> trên hai A5000. Với câu dài, các khoảng này cộng dồn.'][i])
+})
+bind('length',()=>{
+ const n=val('length');put('lengthN',n+' token')
+ bars('waitCalc',devices,devices.map((_,i)=>(measurements[5][2][i]+(n-1)*measurements[6][2][i])/1000),'giây',2,3)
+})
+put('rawBench','<table><thead><tr><th>Chỉ số</th>'+devices.map(d=>'<th>'+d+'</th>').join('')+'</tr></thead><tbody>'+measurements.map(([n,u,vs])=>'<tr><td>'+n+' ('+u+')</td>'+vs.map(v=>'<td>'+fmt(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>')
+bind('msg force failure cached',()=>{
+ const msg=$('msg').value,forced=$('force').value,status=$('failure').value,cache=$('cached').value
+ const expected=['chat','math_qa','medical_qa'][$('msg').selectedIndex]
+ let chosen=forced||expected,calls=0,dec='';const rows=[]
+ $('failure').disabled=!!forced||cache!=='none'
+ if(cache==='full'){
+  dec='Phản hồi đã lưu'
+  rows.push(['Redis · Trúng cache phản hồi','Trả kết quả cũ ngay, kể cả thông tin tuyến. Ví dụ giả định phản hồi lưu trước đó chọn đúng tuyến theo yêu cầu.'])
+ }else{
+  rows.push(['Gateway · Chưa có phản hồi','Tiếp tục chọn tuyến.'])
+  if(forced){
+   dec='Ép tuyến'
+   rows.push(['Đã chỉ định '+forced,'Bỏ qua bộ phân loại và cache quyết định.'])
+  }else if(cache==='class'){
+   dec='Đã lưu tuyến'
+   rows.push(['Redis · Có quyết định','Dùng lại '+expected+' và bỏ qua lần phân loại.'])
+  }else{
+   calls++
+   if(status==='ok'){
+    dec='Phân loại thành công'
+    rows.push(['Bộ phân loại · JSON hợp lệ','Đọc được route = '+expected+'.'])
+   }else{
+    calls++
+    rows.push(['Bộ phân loại · Lỗi định dạng','Không phân tích được JSON. Thử yêu cầu đúng một tên tuyến.'])
+    if(status==='fail'){
+     chosen='medical_qa';dec='Dùng tuyến mặc định'
+     rows.push(['Lần thử lại cũng lỗi','Lấy default_route = medical_qa từ YAML.'])
+    }else{
+     dec='Khôi phục bằng tên tuyến'
+     rows.push(['Khôi phục thành công','Lần gọi thứ hai trả về '+expected+'.'])
+    }
+   }
+  }
+  calls++
+  rows.push([routes[chosen][0]+' · '+routes[chosen][1],'Gửi tin nhắn cùng chỉ dẫn hệ thống của tuyến '+chosen+'.'])
+ }
+ put('traceSteps','<ol class="steps">'+rows.map(([title,n])=>'<li><b>'+title+'</b><div>'+n+'</div></li>').join('')+'</ol>'+stats([['Tuyến thực tế',chosen],['Lượt gọi mô hình',calls],['So với ý định',chosen===expected?'Đúng':'Lệch tuyến']]))
+ $('reqJSON').textContent=JSON.stringify({messages:[{role:'user',content:msg}],...(forced?{route:forced}:{})},null,2)+'\n\n'+JSON.stringify({route:chosen,provider:chosen==='chat'?'trtllm':'vllm',model:routes[chosen][1],reason:dec},null,2)
+})
+const diagnoses=[
+ ['Token đầu đến chậm','Kiểm tra TTFT và hàng đợi','So sánh số yêu cầu đang chờ, độ dài prompt và tỉ lệ dùng lại prefix. Sau đó thử lại cùng prompt khi tải thấp.','Grafana · slide 114'],
+ ['Trả lời sai tuyến','Xem trace của từng yêu cầu','Kiểm tra route, reason và phản hồi thô của classifier. Đối chiếu yêu cầu ép tuyến với Auto, sau đó kiểm tra Redis.','LangSmith · slide 115'],
+ ['Adapter mới, đáp án cũ','Kiểm tra cache và phiên bản','Tìm các lần trúng cache phản hồi, kiểm tra namespace và tên adapter thực sự được nạp. Xem log khởi động của container.','Metrics và Loki · slide 113']
+]
+tab('symptom',diagnoses.map(r=>r[0]),i=>{
+ const [,h,p,ref]=diagnoses[i]
+ put('diagnosis','<h3>'+h+'</h3><p>'+p+'</p><div class="note">'+ref+'</div>')
+})
+tab('decOrder',['Trong repo','Đổi thứ tự'],i=>{
+ let d=['@traceable(name="chat_gateway_endpoint")','@router.post("/chat", response_model=ChatResponse)']
+ if(i)d.reverse()
+ $('decCode').textContent=d.join('\n')+'\ndef route_chat(request: ChatRequest):\n    …'
+ put('decOut',i?'Đúng thứ tự cho mục tiêu này. Python áp dụng @traceable trước, sau đó router đăng ký hàm đã bọc. Việc ghi trace còn phụ thuộc cấu hình LangSmith.':'Python áp dụng decorator từ dưới lên. Router đã đăng ký hàm gốc trước khi @traceable bọc nó. Bạn vẫn có thể thấy trace của các hàm bên trong.')
+})
+bind('predicted',()=>{
+ const values=$('predicted').value.match(/-?\d+(?:\.\d+)?/g)||[]
+ const overlap=values.some(x=>['2','3','5'].includes(x)),ok=Number(values.at(-1))===5
+ put('evalOutput','<div class="cal"><b>Chấm theo repo · '+(overlap?'Đạt':'Chưa đạt')+'</b><br>So số cuối với 5 · '+(ok?'Trùng':'Không trùng')+'</div><span class="note">So số cuối chỉ thích hợp cho ví dụ có định dạng kết quả này.</span>')
+})
+
+
+})();</script>
+</body></html>

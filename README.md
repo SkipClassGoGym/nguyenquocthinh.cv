@@ -2,7 +2,7 @@
 
 The personal site of Nguyen Quoc Thinh, AI Engineer. It is live at **https://nguyenquocthinh.cv**.
 
-The whole site is **one static HTML file**. It has no build step, no framework and no dependencies. To edit it, change `index.html` and push to `main`; the live site updates in about a minute.
+GitHub Pages serves this static site directly from the root of the main branch. Edit the relevant page and push to main to publish.
 
 ---
 
@@ -20,7 +20,10 @@ The whole site is **one static HTML file**. It has no build step, no framework a
         │  serves the `main` branch, root folder
         ▼
  Repo: github.com/SkipClassGoGym/nguyenquocthinh.cv
-        ├── index.html   ← the entire site (HTML + CSS + JS)
+        ├── index.html   ← portfolio homepage
+        ├── lessons/     ← interactive lesson library
+        │   ├── LLmops/    ← LLMOps lesson and 117 WebP slides
+        │   └── PEFT_MCQA/ ← PEFT lesson and 60 WebP slides
         ├── CNAME        ← tells GitHub Pages the custom domain
         ├── analytics/   ← /analytics → redirects to the GoatCounter dashboard
         └── README.md    ← this file

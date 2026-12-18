@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PEFT cho bài toán trắc nghiệm · Nguyen Quoc Thinh</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%23f26457'/><text x='16' y='21' font-family='sans-serif' font-size='13' font-weight='700' text-anchor='middle' fill='white'>QT</text></svg>">
+<link rel="canonical" href="https://nguyenquocthinh.cv/lessons/PEFT_MCQA/">
+<meta name="description" content="Từ cách cập nhật trọng số đến huấn luyện Llama trên MathInstruct.">
+<meta property="og:title" content="PEFT cho bài toán trắc nghiệm">
+<meta property="og:description" content="Từ cách cập nhật trọng số đến huấn luyện Llama trên MathInstruct.">
+<meta property="og:url" content="https://nguyenquocthinh.cv/lessons/PEFT_MCQA/">
+
+<script>// Apply the preference in <head> before painting the lesson.
+(() => {
+  const storageKey = 'interactive-lesson.theme.v1'
+  const system = matchMedia('(prefers-color-scheme: dark)')
+  const modes = [
+    ['light', 'Sáng', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>'],
+    ['dark', 'Tối', '<path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z"/>'],
+    ['auto', 'Tự động', '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/>']
+  ]
+  let preference = 'auto'
+  let buttons = []
+  function readMode(value) {
+    return modes.some(([id]) => id === value) ? value : 'auto'
+  }
+  try { preference = readMode(localStorage.getItem(storageKey)) } catch {}
+  function apply() {
+    const theme = preference === 'auto' ? (system.matches ? 'dark' : 'light') : preference
+    document.documentElement.dataset.theme = theme
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === preference))
+    }
+  }
+  apply()
+  system.addEventListener('change', apply)
+  window.addEventListener('storage', event => {
+    if (event.key === storageKey || event.key === null) {
+      preference = readMode(event.newValue)
+      apply()
+    }
+  })
+  document.addEventListener('DOMContentLoaded', () => {
+    const group = document.createElement('div')
+    group.className = 'theme-switch'
+    group.setAttribute('role','group')
+    group.setAttribute('aria-label','Giao diện bài học')
+    buttons = modes.map(([id, name, icon]) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.dataset.mode = id
+      b.title = id === 'auto' ? 'Tự động theo hệ thống' : 'Giao diện ' + name.toLowerCase()
+      b.setAttribute('aria-label', b.title)
+      b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">'+icon+'</svg><span>'+name+'</span>'
+      b.onclick = () => {
+        preference = id
+        apply()
+        try { localStorage.setItem(storageKey,id) } catch {}
+      }
+      group.append(b)
+      return b
+    })
+    document.querySelector('aside h2').before(group)
+    apply()
+  })
+})()</script>
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg: #f7f8fa; --bg-elev: #ffffff; --bg-elev-2: #f3f4f6;
+  --border: #e5e7eb; --border-hi: #d1d5db;
+  --text: #111827; --text-dim: #4b5563; --text-faint: #9ca3af;
+  --accent: #1b64da; --accent-soft: #eaf2ff;
+  --ok: #047857; --ok-bg: rgba(5,150,105,0.10);
+  --warn: #b45309; --warn-bg: rgba(217,119,6,0.10);
+  --danger: #b91c1c; --danger-bg: rgba(220,38,38,0.09);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.08);
+  --mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  --sans: 'Pretendard Variable','Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.65; display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-soft); }
+a { color: inherit; text-decoration: none; }
+
+/* reading progress bar */
+#progress { position: fixed; top: 0; left: 0; height: 2px; width: 0; background: var(--text-dim); z-index: 100; transition: width 0.08s linear; }
+
+/* sidebar (왼쪽 끝 고정) */
+aside { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; background: var(--bg-elev); border-right: 1px solid var(--border); padding: 26px 18px; }
+aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-faint); margin-bottom: 14px; font-weight: 600; }
+aside nav { display: block; }
+aside a { color: var(--text-dim); text-decoration: none; font-size: 13.5px; display: block; padding: 7px 11px; border-radius: 6px; border-left: 2px solid transparent; transition: background 0.15s, color 0.15s; }
+aside a:hover { background: var(--bg-elev-2); color: var(--text); }
+aside a.current { background: var(--bg-elev-2); color: var(--text); border-left-color: var(--border-hi); }
+
+/* main (풀폭) */
+main { padding: 40px 56px 90px; max-width: 1080px; min-width: 0; }
+header.doc { margin-bottom: 40px; padding-bottom: 22px; border-bottom: 1px solid var(--border); }
+header.doc h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 10px; }
+header.doc .meta { font-size: 13px; color: var(--text-dim); font-family: var(--mono); line-height: 1.7; }
+header.doc .meta b { color: var(--text); }
+
+/* sections */
+section.s { margin-bottom: 52px; scroll-margin-top: 22px; }
+section.s > h2 { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 12px; }
+
+/* 섹션 핵심 요약 (담백 — 배경 없이 좌측 선) */
+.sec-summary { border-left: 2px solid var(--border-hi); padding: 2px 0 2px 16px; margin-bottom: 24px; font-size: 15px; color: var(--text-dim); line-height: 1.68; }
+.sec-summary::before { content: '요약'; display: block; font-size: 11px; font-weight: 700; color: var(--text-faint); margin-bottom: 4px; letter-spacing: 0.03em; }
+
+/* 항목 (카드 아님 — 구분선) */
+.item { border-bottom: 1px solid var(--border); padding: 22px 0; }
+.item:last-child { border-bottom: none; }
+.item-id { font-family: var(--mono); font-size: 11px; color: var(--text-faint); display: block; margin-bottom: 4px; }
+.item-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+
+/* 본문 */
+.item-body { color: var(--text-dim); font-size: 14.5px; line-height: 1.7; }
+.item-body b, .item-body strong { color: var(--text); font-weight: 600; }
+.item-body p { margin-bottom: 8px; } .item-body p:last-child { margin-bottom: 0; }
+.item-body ul, .item-body ol { margin: 6px 0 6px 20px; } .item-body li { margin-bottom: 5px; }
+.item-body code { background: var(--bg-elev-2); padding: 2px 5px; border-radius: 3px; font-family: var(--mono); font-size: 12.5px; color: var(--text); }
+.item-body pre { background: var(--bg-elev-2); padding: 12px; border-radius: 6px; margin: 8px 0; overflow-x: auto; font-family: var(--mono); font-size: 12px; line-height: 1.5; border: 1px solid var(--border); }
+
+/* 표 (데이터 밀집일 때만) */
+.item-body table, table.tbl { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12.5px; }
+.item-body th, .item-body td, table.tbl th, table.tbl td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+.item-body th, table.tbl th { background: var(--bg-elev-2); font-weight: 600; color: var(--text); }
+td.c, .item-body td.c { text-align: center; font-weight: 700; }
+.ok-m { color: var(--ok); font-weight: 800; } .x-m { color: var(--danger); font-weight: 800; }
+.co-m { color: var(--warn); font-weight: 800; } .na-m { color: var(--text-faint); font-weight: 700; }
+
+/* 난이도·등급 (텍스트, 배경 없음) */
+.lv { font-size: 12px; font-weight: 700; margin-left: 2px; white-space: nowrap; }
+.lv.mid { color: var(--text-dim); } .lv.hi { color: var(--warn); } .lv.top { color: var(--danger); }
+
+/* 접기 (어떻게) */
+.item-body details { margin: 10px 0 2px; border-top: 1px solid var(--border); padding-top: 8px; }
+.item-body summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); list-style: none; user-select: none; outline: none; }
+.item-body summary::-webkit-details-marker { display: none; }
+.item-body summary::before { content: '\25B6\00A0'; font-size: 10px; }
+.item-body details[open] summary::before { content: '\25BC\00A0'; }
+.item-body details > *:not(summary) { padding-top: 8px; }
+
+/* 콜아웃 (담백 — 좌측 선만) */
+.cal { border-left: 2px solid var(--border-hi); padding: 2px 0 2px 14px; margin: 14px 0; font-size: 13.5px; line-height: 1.62; }
+.cal b { color: var(--text); }
+.cal.warn { border-left-color: var(--warn); } .cal.warn::before { content: '주의'; display:block; font-size:10.5px; font-weight:700; color: var(--warn); margin-bottom:3px; letter-spacing:.03em; }
+.cal.danger { border-left-color: var(--danger); } .cal.danger::before { content: '중요'; display:block; font-size:10.5px; font-weight:700; color: var(--danger); margin-bottom:3px; letter-spacing:.03em; }
+.cal.ok { border-left-color: var(--border-hi); } .cal.ok::before { content: '정리'; display:block; font-size:10.5px; font-weight:700; color: var(--text-faint); margin-bottom:3px; letter-spacing:.03em; }
+
+/* 용어 사전 (담백) */
+.item-glossary { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+.item-glossary::before { content: '용어'; display: block; font-size: 11px; font-weight: 700; color: var(--text-faint); margin-bottom: 8px; letter-spacing: 0.03em; }
+.item-glossary dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 13px; }
+.item-glossary dt { font-weight: 700; color: var(--text); white-space: nowrap; padding-top: 2px; }
+.item-glossary dd { color: var(--text-dim); line-height: 1.55; }
+
+/* 용어 툴팁 (hover + 키보드 포커스, 자동 링크 겸용) */
+.term { border-bottom: 1px dotted var(--text-faint); cursor: help; position: relative; outline: none; }
+.term:hover, .term:focus-visible { border-bottom-color: var(--text-dim); background: var(--bg-elev-2); border-radius: 2px; }
+.term:hover::after, .term:focus-visible::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 8px); z-index: 60; width: max-content; max-width: 300px; background: var(--text); color: #fff; font-weight: 400; font-size: 12.5px; line-height: 1.55; letter-spacing: 0; padding: 9px 12px; border-radius: 7px; box-shadow: var(--shadow-md); white-space: normal; pointer-events: none; }
+.term:hover::before, .term:focus-visible::before { content: ''; position: absolute; left: 13px; top: calc(100% + 3px); border: 5px solid transparent; border-bottom-color: var(--text); z-index: 61; pointer-events: none; }
+
+footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-faint); line-height: 1.7; }
+footer b { color: var(--text-dim); }
+
+@media (max-width: 900px) {
+  body { grid-template-columns: 1fr; }
+  aside { position: static; max-height: none; }
+  main { padding: 24px 20px 60px; }
+  .item-glossary dl { grid-template-columns: 1fr; gap: 2px 0; }
+  .item-glossary dt { padding-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce){ * { transition: none !important; scroll-behavior: auto; } }
+:root{--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,monospace;--accent:#096f67;--text:#182a35;--text-dim:#354854;--text-faint:#536573;--border:#dce4e7;--bg:white;--accent-soft:#daf1ec}
+#progress{background:var(--accent)}
+body{grid-template-columns:256px minmax(0,1fr)}
+aside{background:#f7f9fa;padding:40px 16px 24px;height:100vh}
+.brand{font-size:21px;font-weight:750;margin:0 12px 40px;letter-spacing:-.6px}
+.brand span{color:var(--accent);padding:0 4px}
+aside h2{margin:0 12px 16px}
+aside a{font-size:14px;padding:10px 12px;margin:4px 0;display:flex;align-items:center;gap:12px}
+aside a span,.kicker,.top{font-size:12px;font-weight:600;color:#576b78;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+aside a.current{background:#e5f2ef;color:#075d56;border-color:var(--accent);font-weight:650}
+aside a.current span{color:inherit}
+.book{margin:32px 0 8px;width:100%;display:flex;justify-content:space-between}
+#qStat{font-size:13px;color:var(--text-faint);padding:8px}
+main{padding:40px clamp(32px,5vw,88px) 96px;max-width:1240px}
+header.doc{margin-bottom:24px;padding-bottom:24px}
+header.doc h1{font-size:clamp(28px,3.1vw,40px);line-height:1.22;margin:20px 0 8px;letter-spacing:-.035em}
+header.doc .meta{font:16px/1.5 var(--sans);color:var(--text-faint)}
+.top span+span{font-weight:400;font-size:14px;letter-spacing:0}
+section.s{margin-bottom:56px;scroll-margin-top:16px}
+section.s+section.s{border-top:1px solid var(--border);padding-top:32px}
+section.s>h2{font-size:26px;line-height:1.3;margin:8px 0 12px;letter-spacing:-.02em}
+.item-body{font-size:16px;line-height:1.65}
+.item-body p{max-width:81ch;margin:0 0 16px}
+h3{margin:28px 0 12px;line-height:1.35;font-size:20px;color:var(--text)}
+.item-body details{margin:16px 0 0;padding-top:16px}
+.item-body summary{font-size:15px;line-height:1.6}
+.item-body pre{font-size:14px;padding:16px}
+.item-body table{font-size:14px;color:var(--text)}
+.item-body th,.item-body td{padding:12px 16px}
+.item-glossary:before{content:none}
+.cal.warn:before{content:"LƯU Ý"}
+.cal{font-size:15px}
+.row,.tabs,.legend,.stats{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.spread{justify-content:space-between}
+button,select{font:600 14px/1.4 var(--sans);cursor:pointer;padding:9px 14px;border:1px solid #cbd7db;background:white;color:var(--text-dim);border-radius:8px;transition:background .16s}
+button:hover:not(:disabled),select:hover{background:#eff4f5}
+button:disabled{opacity:.55;cursor:default}
+button.primary,.tabs button[aria-pressed=true],#mix button[aria-pressed=true]{background:#116e68;color:white;border-color:#116e68}
+button.primary:hover:not(:disabled){background:#07544e}
+button.slideLink{border:0;font-size:13px;color:var(--accent);padding:4px 8px}
+.tabs{gap:4px;background:#f2f5f6;border-radius:10px;padding:4px}
+.tabs button{padding:8px 14px;background:none;border:0}
+.tabs button:hover:not([aria-pressed=true]){background:#e1e8eb}
+:focus-visible,.item-body summary:focus-visible{outline:3px solid #bc5d1b;outline-offset:3px}
+.lab{padding:24px;margin:24px 0 12px;border:1px solid #cedbde;border-radius:16px;min-width:0}
+.legend,.note,label,.stats small{font-size:14px;color:var(--text-faint)}
+.legend{gap:8px;font-size:13px}
+i{display:inline-block;width:12px;height:12px;border-radius:3px;background:#64bdb6}
+i.orange{background:#ed9143}
+svg{display:block;width:100%;font-family:var(--sans)}
+#modelDraw{margin:8px 0}
+#modelDraw svg{max-height:304px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);padding-top:16px;border-top:1px solid var(--border);gap:0}
+.stats>div{padding:0 16px;border-left:1px solid var(--border)}
+.stats>div:first-child{padding-left:0;border:none}
+.stats strong{display:block;font-size:24px;font-weight:650;letter-spacing:-.02em;line-height:1.35;font-variant-numeric:tabular-nums}
+.stats small{display:block}
+.formula{font:600 21px/1.6 var(--mono);letter-spacing:-.02em;margin:16px 0;border-left:3px solid var(--accent);padding:8px 16px}
+.split{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;margin-top:24px}
+.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin:24px 0 0}
+.fields.two{grid-template-columns:1fr 1fr}
+.fields select{display:block;margin-top:8px;width:100%}
+label{font-weight:600}
+output{color:var(--accent);font-weight:700;font-size:17px;margin-left:8px}
+input{accent-color:var(--accent);cursor:pointer}
+input[type=range]{width:100%;display:block;margin:12px 0 20px;height:24px}
+input[type=checkbox]{width:16px;height:16px;vertical-align:-3px}
+.scroll{overflow:auto}
+.bar{display:grid;grid-template-columns:86px 1fr 100px;gap:8px;font-size:14px;align-items:center;margin:16px 0}
+.bar div{background:#f0f4f5;border-radius:4px}
+.bar span{display:block;background:#57aca5;height:24px;border-radius:4px}
+.bar b{text-align:right}
+.matrix{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px 16px;border-inline:2px solid currentColor;padding:4px 12px;vertical-align:middle}
+#tinyEq{text-align:center;font:20px/1.6 var(--mono)}
+#tinyEq>span{display:inline-block;white-space:nowrap;margin:8px 0}
+#tinyEq>span:last-child{color:var(--accent)}
+#mix,.refs,#scores,#exercise{margin:16px 0}
+.refs a,#quiz a{text-decoration:underline;color:var(--accent)}
+#exercise label{display:block;padding:12px 0;border-top:1px solid var(--border);font:15px/2 var(--mono)}
+#exercise select{max-width:100%;font:14px var(--mono);color:var(--accent)}
+#exercise small{display:block;font:14px/1.5 var(--sans)}
+#plot{margin:16px 0}
+#plot svg{touch-action:pan-y;cursor:crosshair}
+#scores strong{font-size:20px}
+#quiz h3{margin-top:12px}
+#quiz .choice{display:flex;align-items:baseline;text-align:left;gap:16px;width:100%;margin-top:8px;padding:12px 16px;font-weight:400;font-size:16px;opacity:1}
+.choice.good{border-color:#167968;color:#076456;background:#f2faf8}
+.choice.bad{border-color:#bc4231;color:#a13122}
+#quiz>.row{margin-top:20px}
+dialog{border:0;border-radius:12px;margin:auto;padding:16px;width:min(1250px,96vw);color:var(--text)}
+dialog::backdrop{background:#102733bf}
+dialog img{width:100%;max-height:calc(95dvh - 144px);object-fit:contain;margin:12px 0}
+#page{padding:8px}
+@media(max-width:1080px){body{grid-template-columns:224px minmax(0,1fr)}main{padding:32px}aside{padding:32px 8px}aside a{gap:8px}.lab{padding:16px}}
+@media(max-width:900px){body{display:block}aside{height:auto;position:sticky;z-index:10;overflow:hidden;border-bottom:1px solid var(--border);padding:8px}aside nav{display:flex;overflow:auto;scrollbar-width:none}aside nav a{flex-shrink:0;padding:8px;margin:0 4px}.brand,aside h2,.book,#qStat{display:none}main{padding:24px}section.s{scroll-margin-top:64px}}
+@media(max-width:650px){main{padding:20px 16px}section.s>h2{font-size:23px}.top{gap:4px}.top span+span{font-size:12px}.lab{padding:12px;margin:16px 0}.tabs{gap:2px}.tabs button{font-size:13px;padding:9px}.stats strong,#scores strong{font-size:17px}.stats small{font-size:12px}.stats>div{padding:0 6px}.stats>div:last-child{padding-right:0}.fields{grid-template-columns:1fr 1fr;gap:16px}.split{grid-template-columns:1fr;gap:8px}.split svg{max-height:220px}.formula{font-size:17px}.bar{grid-template-columns:60px 1fr 82px;font-size:12px}.matrix{padding:2px 6px;gap:2px 6px}#tinyEq{font-size:16px}dialog{padding:8px}dialog .row{gap:4px}button{padding:8px 10px}.item-body td,.item-body th{padding:8px}#modelDraw svg{max-height:none}.kicker{font-size:11px}.note{font-size:13px}}
+@media print{body{display:block}aside,dialog,#progress{display:none}.lab{break-inside:avoid}main{padding:0}}
+
+#scores.duo .stats{grid-template-columns:1fr 1fr}
+.tokens{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;font-size:14px;gap:4px;margin:16px auto}
+.tokens span{border:1px solid var(--border);padding:4px;border-radius:4px}
+.tokens .seen{background:#c4e9e3}
+.tokens .target{background:#ffe0b8}
+@media(max-width:650px){header.doc h1{text-wrap:balance}.stats>div{min-width:0}.stats strong,#scores strong{font-size:clamp(14px,4vw,17px)}.item-body pre{white-space:pre;font-size:13px}.item-body .formula{overflow-wrap:anywhere}#modelDraw svg{max-height:278px}#reader b{font-size:14px}#reader button{font-size:13px}#reader select{padding:6px}#reader label{font-size:12px}}
+/* Theme colors also work in inline SVG presentation attributes. */
+:root{
+  color-scheme:light;
+  --ink:#192f3d;--muted:#526b77;--teal:#0e746b;--rust:#a94f0e;
+  --chart-orange:#bd5310;--chart-purple:#6853a7;--chart-blue:#315b9a;
+  --grid:#dce4e7;--panel:#fff;--outline:#b9cdd1;--panel-green:#d0eee9;--panel-orange:#ffe1ba;
+  --switch-bg:#e8eef0;--switch-active:#fff;--switch-text:#09655e;
+}
+aside .brand{margin-bottom:16px}
+.theme-switch{display:flex;gap:2px;padding:4px;border-radius:11px;background:var(--switch-bg);margin:0 4px 28px}
+.theme-switch button{
+  padding:8px 4px;display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:13px;line-height:18px;flex:1;min-width:36px;white-space:nowrap;
+  color:var(--text-faint);border:0;background:transparent
+}
+.theme-switch button[aria-pressed=true]{flex:2.5;background:var(--switch-active);color:var(--switch-text);box-shadow:0 1px 3px #07152120}
+.theme-switch button span{display:none}
+.theme-switch button[aria-pressed=true] span{display:inline}
+.theme-switch button svg{width:18px;height:18px;flex-shrink:0}
+.theme-switch button:hover:not(:disabled){background:var(--switch-active);color:var(--switch-text)}
+.theme-switch button:focus-visible{outline-offset:0}
+@media(max-width:900px){
+  aside{display:flex;align-items:center;gap:6px}
+  aside nav{flex:1;min-width:0}
+  .theme-switch{order:2;flex:none;padding:2px;margin:0}
+  .theme-switch button,.theme-switch button[aria-pressed=true]{flex:none;width:36px;height:36px}
+  .theme-switch button[aria-pressed=true] span{display:none}
+}
+@media screen {
+  :root[data-theme=dark]{
+    color-scheme:dark;
+    --bg:#10181f;--bg-elev:#17232d;--bg-elev-2:#202f3c;
+    --border:#304351;--border-hi:#49606e;
+    --text:#eef5f8;--text-dim:#cedce4;--text-faint:#a9bdc9;
+    --accent:#79e0cc;--accent-soft:#1a423f;
+    --ok:#7fe1be;--danger:#ff9f95;--warn:#ffc077;
+    --ink:var(--text);--muted:var(--text-faint);--teal:var(--accent);--rust:#ffb672;
+    --chart-orange:#ffad69;--chart-purple:#c1adff;--chart-blue:#95c3ff;
+    --grid:#354a59;--panel:#1d2d39;--outline:#486474;--panel-green:#164640;--panel-orange:#583922;
+    --switch-bg:#0e171f;--switch-active:#244741;--switch-text:#9aefde;
+  }
+  :root[data-theme=dark] aside{background:#141f28}
+  :root[data-theme=dark] :is(aside a span,.kicker,.top){color:var(--text-faint)}
+  :root[data-theme=dark] aside a.current{background:#1b3838;color:var(--accent)}
+  :root[data-theme=dark] aside a.current span{color:inherit}
+  :root[data-theme=dark] :is(.lab,dialog){background:var(--bg-elev);border-color:var(--border)}
+  :root[data-theme=dark] :is(button,select):not(.theme-switch button){background:var(--panel);border-color:var(--border-hi)}
+  :root[data-theme=dark] :is(button,select):not(:disabled,.theme-switch button):hover{background:#294050}
+  :root[data-theme=dark] .tabs{background:#0f1a22}
+  :root[data-theme=dark] :is(.tabs button,button.slideLink):not(:hover){background:transparent}
+  :root[data-theme=dark] :is(button.primary,.tabs button[aria-pressed=true],.answer[aria-pressed=true],#mix button[aria-pressed=true]):not(:disabled){
+    color:#082e2a;background:var(--accent);border-color:var(--accent)
+  }
+  :root[data-theme=dark] button.primary:not(:disabled):hover{background:#95efdc}
+  :root[data-theme=dark] .choice.good:disabled{background:#143a33;color:var(--ok);border-color:#54c39e}
+  :root[data-theme=dark] .choice.bad:disabled{background:#422829;color:var(--danger);border-color:#e58a81}
+  :root[data-theme=dark] .choice:is(.bad,.good) b{color:inherit}
+  :root[data-theme=dark] .bar div{background:var(--grid)}
+  :root[data-theme=dark] :focus-visible{outline-color:var(--rust)}
+}
+@media print{.theme-switch{display:none}}
+@media screen{
+ :root[data-theme=dark] #modelDraw ellipse{fill:#0f1821}
+ :root[data-theme=dark] .tokens .seen{background:var(--panel-green)}
+ :root[data-theme=dark] .tokens .target{background:var(--panel-orange)}
+}
+/* Slide reference panel */
+main a.slide-ref,main #quiz a.slide-ref{
+  display:inline;color:var(--accent);font-weight:600;white-space:nowrap;
+  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;
+  text-decoration-color:currentColor;cursor:pointer
+}
+main a.slide-ref:hover,main a.slide-ref[aria-current=true]{background:var(--accent-soft)}
+html:has(#reader[open]){overflow-anchor:none}
+#reader{
+  position:fixed;inset:0 0 0 auto;margin:0;padding:0;z-index:120;
+  width:48vw;height:100vh;height:100dvh;max-width:none;max-height:none;
+  border:0;border-left:1px solid var(--border);border-radius:0;
+  box-shadow:-6px 0 28px #08192814;background:var(--bg);color:var(--text);
+  overscroll-behavior:contain;overflow:hidden
+}
+#reader[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto}
+html.slide-wide{overflow:hidden;scrollbar-gutter:stable}
+#reader.wide{width:92vw;box-shadow:-12px 0 50px #08192840}
+#reader .slide-head,#reader .slide-nav,#reader .slide-tools,#slideStrip{
+  display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 16px
+}
+#reader .slide-head{border-bottom:1px solid var(--border);gap:8px;padding:16px}
+#reader .slide-head b{margin-right:auto;font-size:17px}
+#reader .slide-nav{gap:16px}
+#reader button,#reader select{min-height:38px;padding:7px 12px;font-size:14px}
+#reader .slide-nav button,#reader .slide-tools button:not(#fitSlide){font-size:20px;line-height:1;min-width:40px}
+#reader .slide-nav label{white-space:nowrap}
+#reader #page{padding:6px 9px;margin:0 4px}
+#reader #scaleSlide{margin:0;min-width:56px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
+#reader #canvasSlide{
+  display:flex;min-height:0;min-width:0;max-height:none;overflow:auto;overscroll-behavior:contain;
+  background:var(--bg-elev-2);border-block:1px solid var(--border);position:relative;
+  scrollbar-width:thin;touch-action:pan-x pan-y pinch-zoom;user-select:none
+}
+#reader #canvasSlide:focus-visible{outline-offset:-3px}
+#reader #pageImg{margin:auto;display:block;flex:none;max-height:none;max-width:none;height:auto;
+  width:100%;object-fit:contain;cursor:zoom-in;box-shadow:0 2px 10px #08192819}
+#reader #canvasSlide.pannable #pageImg{cursor:grab}
+#reader #canvasSlide.panning #pageImg{cursor:grabbing}
+#slideStrip{border-top:1px solid var(--border);background:var(--bg-elev);padding:14px 16px 18px}
+#reader #slideStrip button{padding:3px;border-radius:7px;width:18%;max-width:132px;display:grid;
+  gap:3px;background:transparent;border:2px solid transparent;color:var(--text-faint);font-size:12px}
+#reader #slideStrip button:hover{border-color:var(--outline)}
+#reader #slideStrip button[aria-current=page]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+#reader #slideStrip img{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:72px;object-fit:contain;margin:0}
+#resumeSlide{display:none}
+@media screen and (min-width:1001px){
+  body.with-slides{display:block;padding-right:48vw}
+  body.with-slides aside{display:flex;align-items:center;gap:6px;height:auto;position:sticky;z-index:10;
+    overflow:hidden;border-bottom:1px solid var(--border);padding:8px}
+  body.with-slides aside :is(.brand,h2,.book,#qStat){display:none}
+  body.with-slides aside nav{display:flex;overflow:auto;scrollbar-width:none;flex:1;min-width:0}
+  body.with-slides aside nav a{flex-shrink:0;padding:8px;margin:0 4px}
+  body.with-slides .theme-switch{order:2;flex:none;padding:2px;margin:0}
+  body.with-slides .theme-switch button{flex:none;width:36px;height:36px}
+  body.with-slides .theme-switch button span{display:none}
+  body.with-slides main{padding:24px clamp(18px,2.2vw,48px) 96px}
+  body.with-slides section.s{scroll-margin-top:72px}
+  body.with-slides .lab{padding:16px}
+  body.with-slides .fields{grid-template-columns:1fr 1fr}
+  body.with-slides .stats strong{font-size:18px}
+  body.with-slides .stats>div{padding:0 8px}
+  body.with-slides .stats small{font-size:13px}
+  body.with-slides .split{grid-template-columns:1fr;gap:12px}
+  body.with-slides .split svg{max-height:210px}
+}
+@media screen and (max-width:1000px){
+  #reader,#reader.wide{width:100vw}
+  #reader #wideSlide{display:none}
+  html:has(#reader[open]){overflow:hidden}
+  #resumeSlide:not([hidden]){display:block;position:fixed;bottom:14px;right:14px;z-index:12;
+    box-shadow:0 3px 12px #08192824;color:var(--accent);font-size:13px}
+}
+@media(max-width:540px){
+  #reader .slide-head,#reader .slide-nav,#reader .slide-tools,#slideStrip{padding:10px 8px;gap:6px}
+  #reader #slideStrip button{width:19%;min-height:32px;padding:2px}
+  #reader .slide-head b{font-size:15px}
+}
+@media(max-height:560px){
+  #reader #slideStrip{display:none}
+  #reader .slide-head,#reader .slide-nav,#reader .slide-tools{padding:5px 10px}
+  #reader button,#reader select{min-height:32px;padding:4px 8px}
+}
+@media print{#reader[open],#resumeSlide{display:none!important}}
+
+.lesson-back,.other-lessons a{display:inline-block;color:var(--accent);font-size:14px;font-weight:600}
+.lesson-back{margin-bottom:16px}
+.other-lessons{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:24px}
+.lesson-back:hover,.other-lessons a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<aside>
+  <div class="brand">PEFT <span>/</span> MCQA</div><h2>Nội dung bài học</h2>
+  <nav id="toc"><a href="#s-start"><span>01</span>Vì sao cần PEFT?</a><a href="#s-methods"><span>02</span>Bốn nhóm PEFT</a><a href="#s-lora"><span>03</span>LoRA</a><a href="#s-qlora"><span>04</span>QLoRA</a><a href="#s-tiny"><span>05</span>TinyLoRA</a><a href="#s-mcqa"><span>06</span>Dữ liệu MCQA</a><a href="#s-code"><span>07</span>Thực hành Python</a><a href="#s-results"><span>08</span>Kết quả huấn luyện</a><a href="#s-quiz"><span>09</span>Tự kiểm tra</a><a href="#s-source"><span>10</span>Nguồn & thuật ngữ</a></nav>
+<button class="book" data-slide="1">Xem slide gốc <span>↗</span></button><div id="qStat"></div></aside>
+<main>
+  <header class="doc"><a class="lesson-back" href="/lessons/">← Danh sách bài học</a><div class="row spread top"><span>MODULE 11　 /　 BUỔI 06　 /　 PROJECT 3</span><span>ThS. Nguyễn Quốc Thái</span></div>
+    <h1>PEFT cho bài toán trắc nghiệm</h1>
+    <div class="meta">Từ cách cập nhật trọng số đến huấn luyện Llama trên MathInstruct.</div>
+  </header>
+  <section class="s" id="s-start"><div class="row spread kicker"><span>PHẦN 01　 /　 00:20:00</span><button class="slideLink" data-slide="7">Slide 7 ↗</button></div><h2>Phải học lại bao nhiêu trọng số?</h2>
+<div class="item-body"><p>Bạn muốn mô hình biết <b>chọn đáp án và giải thích vì sao</b>. Với PEFT, ta giữ nguyên phần lớn kiến thức có sẵn và chỉ huấn luyện một phần nhỏ cho nhiệm vụ mới.</p>
+<div class="lab"><div class="row spread"><div class="tabs" id="overview"></div><div class="legend"><i></i>Giữ nguyên　<i class="orange"></i>Cập nhật</div></div><div id="modelDraw"></div><div id="modelInfo" aria-live="polite"></div></div>
+<p class="note">Thử đổi LoRA sang QLoRA. Con số nào thay đổi khi nén trọng số gốc? Ví dụ xét một ma trận 4.096 × 4.096, rank 8, bỏ qua bias và chi phí phụ.</p>
+<h3>Từ dự đoán văn bản đến giải trắc nghiệm</h3>
+<p>Khi <b>tiền huấn luyện</b>, mô hình đọc nhiều văn bản để dự đoán token tiếp theo. Token là một đơn vị văn bản, có thể chỉ là một phần của từ. Mô hình đã học các quy luật ngôn ngữ nhưng đôi khi vẫn tiếp tục viết đề thay vì trả lời.</p>
+<p>Khi <b>tinh chỉnh có giám sát (SFT)</b>, ta đưa cho mô hình những cặp đề và lời giải mẫu. PEFT (Parameter-Efficient Fine-Tuning) quyết định <b>những tham số nào được phép thay đổi</b>. Một bước khác như RLHF có thể dùng đánh giá của con người để điều chỉnh cách trả lời.</p>
+<details><summary>Vì sao giảm số tham số học lại tiết kiệm bộ nhớ?</summary><p>Tinh chỉnh toàn bộ cần lưu trọng số, gradient và trạng thái của bộ tối ưu. Đóng băng một ma trận nghĩa là vẫn dùng nó để tính đầu ra nhưng bỏ chi phí lưu gradient và trạng thái cập nhật của nó. Nhiều nhiệm vụ có thể dùng chung mô hình nền, mỗi nhiệm vụ chỉ lưu thêm phần điều chỉnh riêng.</p><p>Trong ví dụ trên, LoRA học ít hơn 256 lần số trọng số của một ma trận. Bộ nhớ GPU cho cả lần huấn luyện còn phụ thuộc vào độ dài chuỗi, batch, các giá trị trung gian và những lớp khác.</p></details></div></section>
+<section class="s" id="s-methods"><div class="row spread kicker"><span>PHẦN 02　 /　 00:28:00</span><button class="slideLink" data-slide="8">Slide 8 ↗</button></div><h2>Bốn cách tinh chỉnh tiết kiệm</h2>
+<div class="item-body"><p>Hãy hình dung một mô hình gồm ba khối Transformer nối tiếp. Chọn từng phương pháp để xem phần nào được học. Prefix và Prompt cùng thuộc nhóm học token ảo. Xem ảnh hưởng của độ dài prefix ở slide 15 và kết quả prompt tuning ở slide 19.</p>
+<div class="lab"><div class="tabs" id="methods"></div><div id="methodBody" class="split" aria-live="polite"></div></div>
+<details><summary>Tự tính số tham số của adapter</summary><p>Adapter thu nhỏ vector từ d chiều xuống m, áp dụng hàm phi tuyến rồi đưa nó về d chiều. Đường tắt cộng lại đầu vào x để giữ thông tin cũ.</p><div class="formula">y = x + Up(ReLU(Down(x)))</div><p>Với d = 32 và m = 8, tính cả bias thì có (32 × 8 + 8) + (8 × 32 + 32) = <b>552</b> tham số. Lớp tuyến tính 32 → 32 có 1.056 tham số.</p><p>Trên GLUE ở slide 13, BERT tinh chỉnh toàn bộ 109 triệu tham số đạt 80,4 điểm. Adapter học khoảng 2 triệu tham số và đạt 79,6–80,0.</p></details>
+<details><summary>Độ dài prefix và kích thước mô hình có ảnh hưởng gì?</summary><p>Trong thí nghiệm slide 15, độ dài prefix tốt tùy nhiệm vụ, khoảng 10 token cho bảng → văn bản và 200 cho tóm tắt. Slide 19 cho thấy prompt tuning thu hẹp khoảng cách với tinh chỉnh toàn bộ khi mô hình lớn lên. Với mô hình nhỏ, cách khởi tạo các vector có thể ảnh hưởng đáng kể.</p></details></div></section>
+<section class="s" id="s-lora"><div class="row spread kicker"><span>PHẦN 03　 /　 01:02:49</span><button class="slideLink" data-slide="22">Slide 22 ↗</button></div><h2>LoRA học phần điều chỉnh</h2>
+<div class="item-body"><p>Với đầu vào x, đường chính vẫn cho ra W₀x. Trên nhánh phụ, A nén x xuống r chiều, B đưa nó về đúng kích thước đầu ra. Ta cộng hai kết quả lại.</p>
+<div class="formula">y = W₀x + (α/r) · B(Ax)</div>
+<div class="lab"><div class="row spread"><b>Thử thay đổi kích thước ma trận</b><button id="loraReset">Đặt lại</button></div>
+<div class="fields">
+<label>Chiều vào<select id="din"><option>2048</option><option selected>4096</option><option>8192</option></select></label>
+<label>Chiều ra<select id="dout"><option>2048</option><option selected>4096</option><option>8192</option></select></label>
+<label>Rank r <output id="rankN"></output><input type="range" min="0" max="6" value="3" id="rank"></label>
+<label>Hệ số α <output id="alphaN"></output><input type="range" min="1" max="64" value="16" id="alpha"></label></div>
+<div id="matDraw"></div><div id="matInfo" aria-live="polite"></div></div>
+<p><b>Thử thách.</b> Giữ α = 16 và tăng r từ 8 lên 16. Số tham số tăng gấp đôi, còn hệ số nhân giảm một nửa. Giá trị BAx thực tế cũng có thể thay đổi sau huấn luyện.</p>
+<details><summary>Đi từng bước qua một phép tính LoRA với hai số</summary><p>Cho x = [2, 1]ᵀ, W₀ là ma trận đơn vị nên W₀x = x. Chọn A = [1, −1], r = α = 1. Dấu ᵀ biến một hàng thành một cột.</p><div class="tabs" id="oneStep"></div><div aria-live="polite" id="oneOut"></div></details>
+<details><summary>Vì sao hạng thấp vẫn hữu ích?</summary><p>Nếu mỗi hàng của một ma trận 5 × 5 là bội của cùng một hàng, ta chỉ cần lưu 5 hệ số và 5 phần tử của hàng mẫu. Tích một cột 5 × 1 và một hàng 1 × 5 dựng lại đủ 25 ô từ 10 số. LoRA giới hạn hạng ≤ r cho <b>phần cập nhật</b>. W₀ vẫn có thể có hạng lớn.</p></details>
+<details><summary>Khởi tạo thế nào để đầu ra ban đầu không đổi?</summary><p>Trong slide 21, A ngẫu nhiên và B bằng 0. Khi đó BAx = 0. B vẫn nhận được tín hiệu học qua Ax. Nếu cả A và B cùng bằng 0 thì gradient của cả hai đều bằng 0 ở nhánh tích này.</p></details>
+<details><summary>Gộp trọng số khi suy luận và cách đọc ký hiệu</summary><p>Có thể tính trước W = W₀ + (α/r)BA bằng <code>merge_and_unload()</code> với trọng số tương thích. Khi dự đoán chỉ cần tính Wx. Với mô hình đã lượng tử hóa, lưu ý sai số khi nén lại.</p><p>Slide 8 và 51 có thể gọi hai ma trận theo thứ tự ngược. Hãy kiểm tra kích thước. Bài này dùng vector cột nên A tác động trước. Biến thể rsLoRA trong notebook Unsloth dùng α/√r.</p></details></div></section>
+<section class="s" id="s-qlora"><div class="row spread kicker"><span>PHẦN 04　 /　 01:06:00</span><button class="slideLink" data-slide="35">Slide 35 ↗</button></div><h2>QLoRA nén phần nào?</h2>
+<div class="item-body"><p>Nếu riêng việc nạp mô hình gốc đã gần đầy GPU, QLoRA lưu các trọng số nền được chọn ở <b>4 bit</b>. Khi tính toán, các trọng số được giải lượng tử theo khối. Gradient vẫn truyền qua phép tính để cập nhật A và B ở độ chính xác cao hơn.</p>
+<div class="lab"><div class="row spread"><b>Bộ nhớ cho 4.096 × 4.096 trọng số</b><label><input type="checkbox" id="double" checked> Double quantization</label></div><div id="mem" aria-live="polite"></div></div>
+<p><b>Mỗi khối cần lưu thêm một hệ số.</b> Nếu 64 trọng số dùng chung một hệ số FP32, phần phụ là 32/64 = 0,5 bit mỗi trọng số. Nén tiếp các hệ số xuống 8 bit và gom 256 hệ số một nhóm làm phần phụ còn 8/64 + 32/(64 × 256) ≈ 0,127 bit.</p>
+<h3>Vì sao 4 bit vẫn biểu diễn được nhiều giá trị gần 0?</h3>
+<p>Bốn bit tạo được 16 mã. NF4 bố trí nhiều mức sát 0, nơi trọng số thường tập trung. Trong mỗi khối, ta chia cho trị tuyệt đối lớn nhất, tìm mức gần nhất rồi nhân lại khi cần tính toán.</p>
+<div class="lab"><div class="row spread"><label for="weight">Trọng số đã chuẩn hóa</label><output id="weightN"></output></div>
+<input type="range" min="-100" max="100" value="27" id="weight"><div id="nf"></div><div id="nfInfo" aria-live="polite"></div></div>
+<details><summary>Tự tính một ví dụ dễ hơn với INT8</summary><p>Với X = [0,1   0,2   0,4], lấy c = 127/0,4 = 317,5. Nhân X với c rồi làm tròn được [32   64   127]. Khi chia ngược cho c, phần tử thứ hai xấp xỉ 0,2016. Sai số xuất hiện ở bước làm tròn. NF4 dùng bảng 16 mức không đều thay cho lưới số nguyên này.</p></details>
+<details><summary>Nếu bộ nhớ tăng đột ngột trong lúc huấn luyện?</summary><p>Batch có chuỗi dài có thể làm mức dùng bộ nhớ tăng mạnh. Paged optimizer chuyển bớt trạng thái tối ưu giữa GPU và RAM khi cần. Notebook chọn <code>paged_adamw_8bit</code>. Việc chuyển dữ liệu có thể tốn thời gian.</p></details></div></section>
+<section class="s" id="s-tiny"><div class="row spread kicker"><span>PHẦN 05　 /　 01:18:00</span><button class="slideLink" data-slide="40">Slide 40 ↗</button></div><h2>TinyLoRA chỉ học các hệ số</h2>
+<div class="item-body"><p>LoRA-XS lấy hai cơ sở U và V từ phân rã SVD của W₀, giữ chúng cố định rồi học lõi nhỏ R. TinyLoRA tạo R bằng cách trộn các ma trận cố định Pᵢ và chỉ học hệ số vᵢ của mỗi ma trận.</p>
+<div class="formula">Δy = U R Vᵀ x   ·   R = Σ vᵢ Pᵢ</div>
+<p>Đọc từ phải sang trái. Vᵀ nén x. R trộn các thành phần. U đưa kết quả trở về số chiều đầu ra. Với r = 2, luồng kích thước có thể là 4.096 → 2 → 2 → 4.096.</p>
+<div class="lab"><div class="row spread"><b>Trộn hai ma trận như câu 10 trong đề</b><button id="tinyReset">Đặt lại</button></div>
+<div class="fields two"><label>Hệ số v₁ <output id="v1N"></output><input type="range" min="-4" max="4" value="3" id="v1"></label><label>Hệ số v₂ <output id="v2N"></output><input type="range" min="-4" max="4" value="-1" id="v2"></label></div>
+<div id="tinyEq" aria-live="polite"></div></div>
+<h3>Nếu nhiều lớp dùng chung hệ số thì sao?</h3>
+<div class="lab"><div class="row spread"><label for="groups">Số bộ hệ số riêng cho 6 mô-đun</label><output id="groupsN"></output></div><input type="range" id="groups" min="1" max="6" value="6"><div id="tying"></div></div>
+<p>Slide 40 xét một lớp 4.096 × 4.096 với r = 8. Số giá trị học là <b>16.777.216</b> khi học toàn bộ, <b>65.536</b> cho LoRA, <b>64</b> cho LoRA-XS và <b>4</b> nếu chọn u = 4 cho TinyLoRA. Trong notebook, r = 2 và u = 64. Số hệ số học và kích thước lõi là hai lựa chọn riêng.</p></div></section>
+<section class="s" id="s-mcqa"><div class="row spread kicker"><span>PHẦN 06　 /　 01:38:00</span><button class="slideLink" data-slide="47">Slide 47 ↗</button></div><h2>Từ câu hỏi đến nhãn đúng</h2>
+<div class="item-body"><p>MCQA (Multiple-choice Question Answering) yêu cầu chọn đáp án từ một danh sách. Hãy thử câu đầu tiên được in ra trong notebook MathInstruct, dịch gọn sang tiếng Việt.</p>
+<div class="lab"><b>Hai dung dịch có tỉ lệ nước và cồn lần lượt là 3∶1 và 2∶3. Trộn hai thể tích bằng nhau, nồng độ cồn thu được là bao nhiêu?</b>
+<div id="mix" class="row"></div><div id="mixOut" aria-live="polite">Chọn một phương án để xem cách tính.</div></div>
+<p>Với MathInstruct, <code>instruction</code> chứa đề, <code>output</code> có thể gồm cả lời giải và đáp án. Ở MedMCQA, bốn phương án nằm trong <code>opa</code> đến <code>opd</code>, chỉ số <code>cop</code> từ 0 đến 3 tương ứng A đến D, còn <code>exp</code> là phần giải thích nếu có.</p>
+<details><summary>Chọn mô hình theo dạng đầu ra mong muốn</summary>
+<ul><li><b>Phân loại.</b> Encoder như BERT có thể dùng vector [CLS] để dự đoán một trong bốn lớp, hoặc chấm từng cặp câu hỏi và lựa chọn. Cách này cho điểm từng phương án.</li><li><b>Trích đoạn hoặc sinh.</b> Mô hình trích đoạn tìm vị trí bắt đầu và kết thúc trong văn bản. Mô hình sinh có thể tạo một chữ cái hay cả lời giải. Với encoder–decoder, đầu vào và chuỗi đích được đưa vào hai phần khác nhau.</li><li><b>Prompting với LLM.</b> Mô tả nhiệm vụ, thêm vài ví dụ nếu cần, sau đó đưa đề mới và để trống phần trả lời. Có thể dùng trực tiếp hoặc tinh chỉnh bằng các ví dụ đã giải.</li></ul></details>
+<h3>Mô hình thấy gì trước khi dự đoán chữ C?</h3>
+<p>Với causal LM như Llama, mô hình chỉ nhìn được phần bên trái của token đích. Đổi cách chuẩn bị dữ liệu để kiểm tra lỗi trong hai notebook MedMCQA. Các ô dưới đây nhóm nhiều token cho dễ đọc.</p>
+<div class="lab"><div class="tabs" id="maskTabs"></div><div id="tokenDraw" aria-live="polite"></div></div>
+<details><summary>Xem bản sửa bằng Python cho đầu ra một chữ cái</summary>
+<pre>def make_row(ex, tokenizer, max_len=160):
+    choices = "\n".join(
+        f"{k}. {ex['op' + k.lower()]}" for k in "ABCD"
+    )
+    prompt = f"Question: {ex['question']}\n{choices}\nAnswer:"
+    answer = " " + "ABCD"[ex["cop"]]
+    p = tokenizer(prompt, add_special_tokens=True).input_ids
+    a = tokenizer(answer, add_special_tokens=False).input_ids
+    a = a + [tokenizer.eos_token_id]
+    if len(p) + len(a) > max_len:
+        return None  # lọc mẫu quá dài trước khi tạo batch
+    return dict(input_ids=p + a, labels=[-100] * len(p) + a,
+                attention_mask=[1] * (len(p) + len(a)))</pre>
+<p>Đặt nhãn ở vị trí đệm bằng −100. Kiểm tra tokenizer không tự thêm EOS cuối prompt. Với Unsloth, nối <code>text = prompt + answer + tokenizer.eos_token</code> khi huấn luyện. Khi suy luận, chỉ đưa prompt. Muốn sinh giải thích thì đưa lời giải vào chuỗi đích.</p></details>
+<details><summary>Đánh giá accuracy thế nào nếu chỉ cần chữ cái?</summary><p>Nếu mỗi lựa chọn “ A” đến “ D” là đúng một token trong ngữ cảnh đang dùng, so sánh bốn logit tại vị trí cuối cùng của prompt trước padding. Nếu đáp án gồm nhiều token, hãy chấm xác suất của cả chuỗi hoặc trích đáp án từ văn bản sinh ra. Accuracy là số câu đúng chia cho số câu được chấm.</p></details></div></section>
+<section class="s" id="s-code"><div class="row spread kicker"><span>PHẦN 07　 /　 01:52:00</span><button class="slideLink" data-slide="54">Slide 54 ↗</button></div><h2>Thực hành với MathInstruct</h2>
+<div class="item-body"><p>Notebook dùng <b>Llama-3.2-1B-Instruct</b> làm mô hình nền. Mở từng bước để đọc mã gốc rồi điền năm chỗ trống của bản Exercise.</p>
+<div id="notebook"><p class="note">Các đoạn trích dùng lại biến và thư viện trong notebook Solution.</p><details><summary>Chọn mô hình và lớp đích</summary><p>Mỗi khối có bốn phép chiếu attention và ba phép chiếu MLP. Có 16 khối, tổng cộng 112 vị trí gắn adapter.</p><pre>DATASET_ID = &quot;TIGER-Lab/MathInstruct&quot;
+BASE_MODEL_FP = &quot;meta-llama/Llama-3.2-1B-Instruct&quot;
+BASE_MODEL_4BIT = &quot;meta-llama/Llama-3.2-1B-Instruct&quot;
+MAX_SEQ_LENGTH = 128  # passed as SFTConfig(max_length=...) — tokenized sequences are truncated to this length
+
+# Integer test_size in HF datasets = exact eval sample count (not 2% of full MathInstruct)
+MAX_EVAL_SAMPLES = 100
+OUTPUT_ROOT = &quot;outputs_mathinstruct&quot;
+os.makedirs(OUTPUT_ROOT, exist_ok=True)
+
+LORA_TARGET_MODULES = [&quot;q_proj&quot;, &quot;k_proj&quot;, &quot;v_proj&quot;, &quot;o_proj&quot;, &quot;gate_proj&quot;, &quot;up_proj&quot;, &quot;down_proj&quot;]</pre></details><details><summary>Tách tập đánh giá</summary><p>Giữ riêng 100 mẫu trước, sau đó trộn và lấy 3% phần còn lại để huấn luyện.</p><pre>raw_ds = load_dataset(DATASET_ID)[&quot;train&quot;]
+splits = raw_ds.train_test_split(test_size=MAX_EVAL_SAMPLES, seed=SEED)
+train_raw = splits[&quot;train&quot;]
+eval_raw = splits[&quot;test&quot;]
+
+TRAIN_FRACTION = 0.03
+train_n = int(len(train_raw) * TRAIN_FRACTION)
+train_raw = train_raw.shuffle(seed=SEED).select(range(train_n))
+
+print(f&quot;MathInstruct (fraction={TRAIN_FRACTION}): train={len(train_raw)}, eval={len(eval_raw)}&quot;)
+len(train_raw), len(eval_raw)</pre></details><details><summary>Ghép đề, lời giải và EOS</summary><p>Hàm định dạng ghép cả câu trả lời khi học. Khi suy luận, để trống answer và dừng trước EOS.</p><pre>tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL_FP, use_fast=True)
+if tokenizer.pad_token is None:
+    tokenizer.pad_token = tokenizer.eos_token
+
+PROMPT_TEMPLATE = (
+    &quot;You are a helpful math tutor.\n&quot;
+    &quot;Solve the problem with clear reasoning and give a concise final answer.\n\n&quot;
+    &quot;### Question:\n{question}\n\n&quot;
+    &quot;### Answer:\n{answer}&quot;
+)
+
+def format_batch(examples):
+    texts = []
+    for q, a in zip(examples[&quot;instruction&quot;], examples[&quot;output&quot;]):
+        q = (q or &quot;&quot;).strip()
+        a = (a or &quot;&quot;).strip()
+        text = PROMPT_TEMPLATE.format(question=q, answer=a) + tokenizer.eos_token
+        texts.append(text)
+    return {&quot;text&quot;: texts}
+
+train_ds = train_raw.map(format_batch, batched=True, remove_columns=train_raw.column_names)
+eval_ds = eval_raw.map(format_batch, batched=True, remove_columns=eval_raw.column_names)
+train_ds[0][&quot;text&quot;][:500]</pre></details><details><summary>Cài đặt SFTConfig</summary><p>Học một epoch với tốc độ ban đầu 2 × 10⁻⁴, lịch cosine và 5 bước làm nóng. Mỗi 40 bước lưu và đánh giá một lần.</p><pre>def make_args(run_name, output_dir, lr=2e-4, epochs=1):
+    use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+    return SFTConfig(
+        output_dir=output_dir,
+        run_name=run_name,
+        per_device_train_batch_size=1,
+        per_device_eval_batch_size=1,
+        gradient_accumulation_steps=32,
+        num_train_epochs=epochs,
+        learning_rate=lr,
+        lr_scheduler_type=&quot;cosine&quot;,
+        warmup_steps=5,
+        logging_steps=10,
+        eval_strategy=&quot;steps&quot;,
+        eval_steps=40,
+        save_strategy=&quot;steps&quot;,
+        save_steps=40,
+        save_total_limit=1,
+        bf16=use_bf16,
+        fp16=(torch.cuda.is_available() and not use_bf16),
+        optim=&quot;paged_adamw_8bit&quot;,
+        report_to=&quot;none&quot;,
+        remove_unused_columns=False,
+        seed=SEED,
+        max_length=MAX_SEQ_LENGTH,
+    )</pre></details><details><summary>Khởi tạo SFTTrainer</summary><p>Trainer kết nối mô hình, tokenizer và hai tập dữ liệu qua cột text.</p><pre>def build_sft_trainer(model, args):
+    def _format_one(example):
+        return example[&quot;text&quot;]
+
+    return SFTTrainer(
+        model=model,
+        args=args,
+        train_dataset=train_ds,
+        eval_dataset=eval_ds,
+        processing_class=tokenizer,
+        formatting_func=_format_one,
+    )</pre></details><details><summary>Gắn LoRA</summary><p>Chọn r = 4, α = 8 và dropout 0,05. Chạy print_trainable_parameters để kiểm tra số trọng số cần học.</p><pre>lora_base_model = AutoModelForCausalLM.from_pretrained(
+    BASE_MODEL_FP,
+    dtype=torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16,
+    device_map=&quot;auto&quot;,
+)
+lora_base_model.config.use_cache = False
+
+lora_config = LoraConfig(
+    r=4,
+    lora_alpha=8,
+    lora_dropout=0.05,
+    target_modules=LORA_TARGET_MODULES,
+    bias=&quot;none&quot;,
+    task_type=&quot;CAUSAL_LM&quot;,
+)
+
+lora_model = get_peft_model(lora_base_model, lora_config)
+lora_model.print_trainable_parameters()</pre></details><details><summary>Huấn luyện, lưu và dọn bộ nhớ</summary><p>Sau khi tạo lora_trainer bằng hàm build_sft_trainer, lưu adapter và lịch sử trước khi xóa mô hình.</p><pre>lora_train_result = lora_trainer.train()
+lora_trainer.save_model(f&quot;{OUTPUT_ROOT}/lora/final&quot;)
+
+lora_log_history = list(lora_trainer.state.log_history)
+
+del lora_trainer, lora_model, lora_base_model
+import gc
+gc.collect()
+if torch.cuda.is_available():
+    torch.cuda.empty_cache()
+    if hasattr(torch.cuda, &quot;ipc_collect&quot;):
+        torch.cuda.ipc_collect()
+
+lora_train_result</pre></details><details><summary>Đổi sang QLoRA</summary><p>Cấu hình nạp nền 4 bit riêng với cấu hình LoRA. Chuẩn bị mô hình cho huấn luyện k-bit trước khi gắn adapter.</p><pre>bnb_config = BitsAndBytesConfig(
+    load_in_4bit=True,
+    bnb_4bit_use_double_quant=True,
+    bnb_4bit_quant_type=&quot;nf4&quot;,
+    bnb_4bit_compute_dtype=torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16,
+)
+
+qlora_base_model = AutoModelForCausalLM.from_pretrained(
+    BASE_MODEL_4BIT,
+    quantization_config=bnb_config,
+    device_map=&quot;auto&quot;,
+)
+qlora_base_model.config.use_cache = False
+qlora_base_model = prepare_model_for_kbit_training(qlora_base_model)
+
+qlora_config = LoraConfig(
+    r=4,
+    lora_alpha=8,
+    lora_dropout=0.05,
+    target_modules=LORA_TARGET_MODULES,
+    bias=&quot;none&quot;,
+    task_type=&quot;CAUSAL_LM&quot;,
+)
+
+qlora_model = get_peft_model(qlora_base_model, qlora_config)
+qlora_model.print_trainable_parameters()</pre></details><details><summary>Đổi sang TinyLoRA</summary><p>Đặt r = 2, u = 64 và weight_tying = 0,3. Notebook báo 4.992 tham số học, tương ứng 78 bộ hệ số.</p><pre>tiny_base_model = AutoModelForCausalLM.from_pretrained(
+    BASE_MODEL_FP,
+    dtype=torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16,
+    device_map=&quot;auto&quot;,
+)
+tiny_base_model.config.use_cache = False
+
+tiny_config = TinyLoraConfig(
+    r=2,
+    u=64,
+    weight_tying=0.3,
+    projection_seed=SEED,
+    save_projection=True,
+    init_v_bound=0.02,
+    target_modules=LORA_TARGET_MODULES,
+    tinylora_dropout=0.0,
+    bias=&quot;none&quot;,
+)
+
+tiny_model = get_peft_model(tiny_base_model, tiny_config)
+tiny_model.print_trainable_parameters()</pre></details></div><!--nb-->
+<div class="lab"><div class="row spread"><b>Hoàn thành năm dòng Python</b><button id="clearCode">Làm lại</button></div>
+<p class="note">Chọn tên hàm hoặc lớp còn thiếu. Dấu … đại diện cho các đối số có sẵn.</p><div id="exercise"></div><div class="row"><button class="primary" id="checkCode">Kiểm tra mã</button><span id="codeScore" role="status"></span></div></div>
+<details><summary>Trước khi chạy notebook trên GPU</summary><ol><li>Dùng tài khoản có quyền đọc checkpoint và lưu token trong biến môi trường hoặc Colab Secrets. Bỏ giá trị mẫu nếu notebook cố đăng nhập bằng chuỗi giả.</li><li>Kiểm tra phiên bản TRL, PEFT và các lớp được import. Hai notebook dùng API khác nhau, chẳng hạn <code>processing_class</code> và <code>tokenizer</code>. In mô hình để xác nhận tên lớp đích.</li><li>Giải mã một mẫu sau khi cắt độ dài. Với giới hạn 128 token, có thể mất đáp án hoặc EOS. Tăng độ dài nếu bộ nhớ cho phép hoặc lọc mẫu quá dài.</li><li>Lưu adapter và sao chép log trước khi giải phóng trainer. Khi so sánh đầu ra, nạp lại cùng kiểu mô hình nền và chọn <code>do_sample=False</code> để giảm biến thiên do lấy mẫu.</li></ol></details></div></section>
+<section class="s" id="s-results"><div class="row spread kicker"><span>PHẦN 08　 /　 02:13:00</span><button class="slideLink" data-slide="56">Slide 56 ↗</button></div><h2>Đọc kết quả thực nghiệm</h2>
+<div class="item-body"><p>Ba lần huấn luyện dùng chung <b>7.858 mẫu train</b> và <b>100 mẫu đánh giá</b>. Mô hình tích lũy gradient qua 32 batch một mẫu trên một thiết bị. Một lượt qua dữ liệu (epoch) gồm ⌈7.858/32⌉ = 246 bước. Đánh giá mỗi 40 bước nên mốc cuối trên biểu đồ là 240.</p>
+<div class="lab"><div class="row spread"><div class="tabs" id="metrics"></div><label><input type="checkbox" id="zoom"> Phóng to LoRA và QLoRA</label></div><div id="plot"></div><div id="scores"></div><label for="step">Bước huấn luyện <output id="stepN"></output></label><input type="range" id="step" min="1" max="6" value="6"><div id="insight" aria-live="polite"></div></div>
+<p class="note">Sáu mốc trong bảng log của notebook Solution. Train loss lấy tại các bước trùng với lần đánh giá. Perplexity = exp(eval loss). Với cùng cách xử lý dữ liệu, giá trị thấp hơn biểu thị mô hình dự đoán token đích tốt hơn.</p>
+<details><summary>Xem bảng số liệu gốc</summary><div class="scroll" id="rawtable"></div></details>
+<h3>Chọn phương pháp theo giới hạn của bạn</h3>
+<div class="scroll"><table><thead><tr><th>Phương pháp</th><th>Trọng số nền</th><th>Tham số học</th><th>Eval loss ở bước 240</th></tr></thead><tbody>
+<tr><td>LoRA</td><td>16 bit</td><td>2.818.048</td><td>1,054479</td></tr>
+<tr><td>QLoRA</td><td>NF4 + nén kép</td><td>2.818.048</td><td>1,076914</td></tr>
+<tr><td>TinyLoRA</td><td>16 bit</td><td>4.992</td><td>1,759943</td></tr></tbody></table></div>
+<p>Trong lần chạy này, <b>LoRA</b> có eval loss thấp nhất. <b>QLoRA</b> cần ít bộ nhớ hơn để lưu trọng số nền và chỉ chênh khoảng 0,0224. <b>TinyLoRA</b> học ít tham số hơn LoRA khoảng 565 lần, đổi lại loss còn cao sau một epoch.</p>
+<div class="cal warn"><b>Loss thấp có đảm bảo đáp án đúng?</b> Loss trong notebook đo khả năng dự đoán token trên chuỗi văn bản, kể cả đề. Muốn kết luận về MCQA, hãy chấm chữ cái cuối trên cùng tập câu hỏi, kiểm tra riêng lời giải và đo mức sử dụng GPU. Các bảng này chưa cung cấp accuracy hay VRAM đỉnh.</div></div></section>
+<section class="s" id="s-quiz"><div class="row spread kicker"><span>PHẦN 09　 /　 02:29:00</span><button class="slideLink" data-slide="59">Slide 59 ↗</button></div><h2>Tự kiểm tra</h2><div class="item-body"><p>Trình duyệt lưu tiến độ trên thiết bị nếu cho phép. Chọn một bộ câu hỏi. Mỗi câu có lời giải và đường dẫn về đúng phần cần ôn. Bạn có thể làm lại riêng các câu sai.</p>
+<div class="lab"><div class="row spread"><div class="tabs" id="quizTypes"></div><button id="retry">Làm lại bộ này</button></div><div id="quiz"></div></div></div></section>
+<section class="s" id="s-source"><h2>Tài liệu và thuật ngữ</h2><div class="item-body"><p>Bài học dựa trên <b>PEFT for Multiple-choice QA</b>, Module 11, buổi 06, Project 3 của AI VIET NAM. Giảng viên ThS. Nguyễn Quốc Thái. Tài liệu dự án và đề bài của Nguyễn Quốc Thái, Hồ Quang Hiển và Đinh Quang Vinh.</p>
+<div class="row"><button class="primary" data-slide="1">Xem 60 trang slide</button><button data-slide="55">Đối chiếu biểu đồ gốc</button></div>
+<details><summary>Tra cứu thuật ngữ</summary><div class="item-glossary"><dl><dt>Backbone</dt><dd>Mô hình nền mang tri thức có sẵn.</dd><dt>Gradient</dt><dd>Đạo hàm cho biết loss nhạy với từng tham số như thế nào.</dd><dt>Rank</dt><dd>Hạng ma trận. Trong LoRA, r giới hạn số hướng độc lập mà phần điều chỉnh có thể dùng.</dd><dt>Logit</dt><dd>Điểm của một token hoặc lớp trước khi chuyển thành xác suất.</dd><dt>Embedding</dt><dd>Vector số biểu diễn một token.</dd><dt>EOS / BOS</dt><dd>Token đánh dấu kết thúc hoặc bắt đầu chuỗi.</dd><dt>Loss</dt><dd>Hàm mất mát đo độ lệch giữa dự đoán và mục tiêu. Xác suất dành cho token đúng càng thấp thì mức phạt càng lớn.</dd><dt>MiB</dt><dd>1.048.576 byte. Đề PDF viết gần đúng là MB.</dd></dl></div></details>
+<details><summary>Các nguồn đã dùng và cách đối chiếu</summary><ul>
+<li>Slide 4–40 cho phần tinh chỉnh, slide 42–49 cho MCQA, slide 50–57 cho thí nghiệm.</li>
+<li>PDF Description trang 4–13 giải thích kích thước tensor, trang 14–22 mô tả thực hành. Bộ tính toán biên soạn từ Quiz và Solution-Quiz, câu 1–10.</li>
+<li>Mốc thời gian ở đầu mỗi mục dẫn chiếu bản ghi lời giảng. Các ý đã được diễn giải lại và chuẩn hóa thuật ngữ.</li>
+<li>Hai notebook MathInstruct (Exercise, Solution) cung cấp các chỗ trống, mẫu dữ liệu và log. Hai notebook MedMCQA (Transformers, Unsloth) cung cấp ví dụ lỗi. Phần sửa nhãn là bản minh họa đã điều chỉnh.</li></ul>
+<div class="row refs"><a href="#s-start">Lý thuyết</a><a href="#s-code">Thực hành</a><a href="#s-results">Số liệu</a><a href="#s-quiz">Tự kiểm tra</a><button class="slideLink" data-slide="1">Xem slide</button></div></details></div></section>
+<nav aria-label="Bài học liên quan" class="other-lessons"><a href="/lessons/">← Tất cả bài học</a><a href="/lessons/LLmops/">LLMOps · Vận hành ứng dụng LLM →</a></nav>
+</main>
+<dialog id="reader" aria-label="Slide bài giảng">
+  <div class="slide-head">
+    <b>Slide bài giảng</b>
+    <button id="wideSlide" aria-pressed="false" title="Mở rộng bảng slide">Mở rộng</button>
+    <button id="close" title="Đóng bảng slide (Esc)" aria-label="Đóng bảng slide">Đóng ×</button>
+  </div>
+  <div class="slide-nav">
+    <button id="prev" title="Trang trước (←)" aria-label="Trang trước">←</button>
+    <label>Trang <select id="page"></select> / <span id="nSlides"></span></label>
+    <button id="next" title="Trang sau (→)" aria-label="Trang sau">→</button>
+  </div>
+  <div id="canvasSlide" tabindex="0" aria-label="Vùng xem slide">
+    <img id="pageImg" alt="" draggable="false">
+  </div>
+  <div class="slide-tools">
+    <button id="zoomOut" aria-label="Thu nhỏ" title="Thu nhỏ (−)">−</button>
+    <output id="scaleSlide" aria-label="Tỉ lệ so với vừa khung">100%</output>
+    <button id="zoomSlide" aria-label="Phóng to" title="Phóng to (+)">+</button>
+    <button id="fitSlide" title="Đưa về vừa khung (0)">Vừa khung</button>
+  </div>
+  <div id="slideStrip" aria-label="Các trang lân cận"></div>
+</dialog>
+<button id="resumeSlide" hidden></button>
+<script>
+  // scroll-spy TOC (위치 기반 + 클릭 lock)
+  var links = {};
+  document.querySelectorAll('#toc a').forEach(function(a){ links[a.getAttribute('href').slice(1)] = a; });
+  function setCur(id){ Object.values(links).forEach(function(l){ l.classList.remove('current'); }); if (links[id]) links[id].classList.add('current'); }
+  var secs = document.querySelectorAll('main section.s'), lock = 0;
+  function activeId(){ var line = Math.min(160, window.innerHeight * 0.28), id = secs.length ? secs[0].id : null; secs.forEach(function(s){ if (s.getBoundingClientRect().top <= line) id = s.id; }); if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 && secs.length) id = secs[secs.length - 1].id; return id; }
+  function onScroll(){ if (Date.now() < lock) return; setCur(activeId()); }
+  document.querySelectorAll('#toc a').forEach(function(a){ a.addEventListener('click', function(){ setCur(a.getAttribute('href').slice(1)); lock = Date.now() + 800; }); });
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  // 진행바
+  function setupProgress(){ var prog = document.getElementById('progress'); if (!prog) return; function upd(){ var h = document.documentElement.scrollHeight - window.innerHeight; prog.style.width = (h > 0 ? (window.scrollY / h) * 100 : 0) + '%'; } window.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd(); }
+
+  // 용어 자동 링크 (.item-glossary 에서 수집 → 본문 첫 등장에만 밑줄·툴팁)
+  function linkifyTerms(){ var TERMS = {}; document.querySelectorAll('.item-glossary dl').forEach(function(dl){ var dts = dl.querySelectorAll('dt'), dds = dl.querySelectorAll('dd'); for (var i = 0; i < dts.length; i++){ if (dds[i]){ var k = dts[i].textContent.trim(); if (k) TERMS[k] = dds[i].textContent.trim(); } } }); var keys = Object.keys(TERMS); if (!keys.length) return; keys.sort(function(a,b){ return b.length - a.length; }); var seen = {}, main = document.querySelector('main'); if (!main) return; var walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, { acceptNode: function(node){ if (!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT; var p = node.parentElement; while (p && p !== main){ var t = p.tagName; if (t==='CODE'||t==='SUMMARY'||t==='A'||t==='H1'||t==='H2'||t==='H3'||p.classList.contains('term')||p.classList.contains('item-glossary')||p.classList.contains('sec-summary')||p.classList.contains('item-title')||p.classList.contains('item-id')) return NodeFilter.FILTER_REJECT; p = p.parentElement; } return NodeFilter.FILTER_ACCEPT; } }); var nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode); nodes.forEach(function(node){ var text = node.nodeValue, best = -1, bestKey = null; for (var i = 0; i < keys.length; i++){ if (seen[keys[i]]) continue; var idx = text.indexOf(keys[i]); if (idx === -1) continue; if (best === -1 || idx < best || (idx === best && keys[i].length > bestKey.length)){ best = idx; bestKey = keys[i]; } } if (bestKey === null) return; var before = text.slice(0, best), after = text.slice(best + bestKey.length); var span = document.createElement('span'); span.className = 'term'; span.tabIndex = 0; span.setAttribute('data-tip', TERMS[bestKey]); span.textContent = bestKey; var frag = document.createDocumentFragment(); if (before) frag.appendChild(document.createTextNode(before)); frag.appendChild(span); if (after) frag.appendChild(document.createTextNode(after)); node.parentNode.replaceChild(frag, node); seen[bestKey] = true; }); }
+
+  window.addEventListener('load', function(){ setCur(activeId()); setupProgress();  });
+</script>
+<script>const RUNS=[[[40.0, 1.1583, 1.148877], [80.0, 1.0702, 1.09312], [120.0, 1.041, 1.07021], [160.0, 1.0235, 1.059414], [200.0, 1.0108, 1.055632], [240.0, 1.0314, 1.054479]], [[40.0, 1.2014, 1.196638], [80.0, 1.0921, 1.114462], [120.0, 1.0619, 1.091526], [160.0, 1.0429, 1.080143], [200.0, 1.0332, 1.077278], [240.0, 1.0542, 1.076914]], [[40.0, 1.9998, 2.022797], [80.0, 1.887, 1.914463], [120.0, 1.7918, 1.822686], [160.0, 1.7333, 1.778015], [200.0, 1.7186, 1.763878], [240.0, 1.7431, 1.759943]]],KEY="DCBADCACAB",SLIDES=["slides/001.webp", "slides/002.webp", "slides/003.webp", "slides/004.webp", "slides/005.webp", "slides/006.webp", "slides/007.webp", "slides/008.webp", "slides/009.webp", "slides/010.webp", "slides/011.webp", "slides/012.webp", "slides/013.webp", "slides/014.webp", "slides/015.webp", "slides/016.webp", "slides/017.webp", "slides/018.webp", "slides/019.webp", "slides/020.webp", "slides/021.webp", "slides/022.webp", "slides/023.webp", "slides/024.webp", "slides/025.webp", "slides/026.webp", "slides/027.webp", "slides/028.webp", "slides/029.webp", "slides/030.webp", "slides/031.webp", "slides/032.webp", "slides/033.webp", "slides/034.webp", "slides/035.webp", "slides/036.webp", "slides/037.webp", "slides/038.webp", "slides/039.webp", "slides/040.webp", "slides/041.webp", "slides/042.webp", "slides/043.webp", "slides/044.webp", "slides/045.webp", "slides/046.webp", "slides/047.webp", "slides/048.webp", "slides/049.webp", "slides/050.webp", "slides/051.webp", "slides/052.webp", "slides/053.webp", "slides/054.webp", "slides/055.webp", "slides/056.webp", "slides/057.webp", "slides/058.webp", "slides/059.webp", "slides/060.webp"];
+const $=id=>document.getElementById(id), put=(id,s)=>$(id).innerHTML=s,val=id=>+$(id).value,fmt=(v,d=4)=>v.toLocaleString('vi-VN',{maximumFractionDigits:d}), arr=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''), mobile=()=>window.innerWidth<=650
+function tab(id,names,fn,idx=0){
+ put(id,names.map(n=>'<button>'+n+'</button>').join(''))
+ let btns=[...$(id).children]
+ function show(i){btns.forEach((b,j)=>b.setAttribute('aria-pressed',i==j));fn(i)}
+ btns.forEach((b,i)=>b.onclick=()=>show(i))
+ if(idx>=0)show(idx)
+}
+function bind(ids,fn){ids.split(' ').forEach(id=>$(id).oninput=fn);fn()}
+const ink='var(--ink)',muted='var(--muted)',teal='var(--teal)',rust='var(--rust)'
+const svg=(w,h,content,title)=>'<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+title+'">'+content+'</svg>'
+const txt=(x,y,s,f=16,c=ink,b=500,a='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" font-size="'+f+'" font-weight="'+b+'" text-anchor="'+a+'">'+s+'</text>'
+const path=(d,c=muted,w=1.5,extra='')=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-linejoin="round" stroke-linecap="round" '+extra+'/>'
+const box=(x,y,w,h,c='var(--panel)',line='var(--outline)',r=8)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" stroke="'+line+'"/>'
+const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+const stats=(pairs)=>'<div class="stats">'+pairs.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div>'
+function slab(y,h,hot,n=10){
+ let [top,l,r,c]=hot?['#ffcf92','#f5a045','#dc7d29','#be621d']:['#b5e6de','#68bdb4','#349691','#28857e']
+ let s='<g transform="translate(410 '+y+')" stroke="'+c+'" stroke-width="1.4" stroke-linejoin="round"><path d="M-122 0L0 55v'+h+'L-122 '+h+'Z" fill="'+l+'"/><path d="M122 0L0 55v'+h+'L122 '+h+'Z" fill="'+r+'"/><path d="M-122 0L0 -55L122 0L0 55Z" fill="'+top+'"/>'
+ for(let j=1;j<n;j++){let u=j/n;s+=path('M'+(-122+122*u)+' '+(-55*u)+'l122 55v'+h+' M'+(122-122*u)+' '+(-55*u)+'l-122 55v'+h,c,.8,'opacity=".62"')}
+ return s+'</g>'
+}
+let mode=1
+function model(m){
+ mode=m
+ let s='<ellipse cx="410" cy="223" rx="127" ry="33" fill="#edf3f3"/>'
+ let h=m==2?6:14
+ for(let j=3;j>=0;j--)s+=slab(197-j*(h+12),h,!m,m==2?6:10)
+ if(m){
+ let y=197-3*(h+12)
+ s+=path('M288 '+y+'V62 M532 '+y+'V62 M410 '+(y+55)+'V117',rust,1,'stroke-dasharray="4 5"')
+ s+=slab(62,7,true,10)+txt(410,67,'A và B',18,'#753714',750)
+ }
+ s+=txt(410,289,m===2?'Nền 4 bit · Đóng băng':m?'Nền 16 bit · Đóng băng':'Nền 16 bit · Cập nhật',16,ink,650)
+ let arrow=x=>path('M'+x+' 155h62m-7 -6l7 6l-7 6',muted,2)
+ if(!mobile()){
+ s+=arrow(208)+arrow(548)
+ s+=box(5,89,182,132,'var(--panel)','var(--outline)',12)+txt(96,118,'CÂU HỎI',13,muted,650)+txt(96,155,'2x + 3 = 11',23,ink,700)+txt(96,191,'A. 3　B. 4　C. 7',16,muted)
+ s+=box(632,89,182,132,'var(--panel)','var(--outline)',12)+txt(723,118,'LỜI GIẢI',13,muted,650)+txt(723,155,'B. x = 4',23,teal,700)+txt(723,191,'(11 − 3) ÷ 2 = 4',16,muted)
+ put('modelDraw',svg(820,306,s,'Mô hình nhận đề và sinh lời giải. '+(m?'Chỉ cập nhật hai ma trận A và B':'Cập nhật toàn bộ trọng số')))
+ }else put('modelDraw',svg(330,332,'<g transform="translate(-245 0)">'+s+'</g>'+txt(165,323,'2x + 3 = 11    →    x = (11 − 3) ÷ 2 = 4',15,ink,600),'Mô hình và ví dụ giải phương trình'))
+ put('modelInfo',stats([['Tham số học',m?'65.536':'16.777.216'],['So với gốc',m?'0,39%':'100%'],['Bộ nhớ nền',m===2?'8 MiB':'32 MiB']]))
+}
+tab('overview',['Full fine-tuning','LoRA','QLoRA'],model,1)
+tab('methods',['Subset','Adapter','Prefix','Prompt','LoRA'],i=>{
+ let a=['Học một số lớp cuối','Chèn mô-đun nhỏ','Thêm key và value ảo','Học vector đầu vào','Học nhánh song song']
+ let b=['Mở khóa lớp cuối và giữ các lớp đầu để dùng lại đặc trưng chung. Số tham số phụ thuộc vào số lớp được mở.','Sau attention và mạng truyền thẳng, thêm một mô-đun nén rồi mở rộng tín hiệu. Có thể đổi adapter theo nhiệm vụ. Các lớp nối tiếp làm tăng độ trễ.','Mỗi lớp attention được cung cấp thêm key và value có thể học. Các token thật có thể chú ý đến những vị trí này.','Ghép một dãy vector học được vào đầu chuỗi embedding. Khác với câu lệnh viết tay, các vector này được điều chỉnh bằng gradient.','Đóng băng trọng số chính và học hai ma trận nhỏ A, B. Khi triển khai, có thể gộp phần điều chỉnh vào trọng số gốc.']
+ let s=arr(4,j=>{
+ let y=6+j*58,hot=i==0&&j==3,side=j>0&&[1,2,4].includes(i)||!j&&i==3
+ return (j?path('M112 '+(y-18)+'v18'): '')+box(38,y,148,40,hot?'var(--panel-orange)':'var(--panel-green)',hot?rust:teal)+txt(112,y+26,j?'Khối '+j:'Embedding',16,ink,650)+(side?path('M186 '+(y+20)+'h24')+box(210,y,102,40,'var(--panel-orange)',rust)+txt(261,y+26,['','Adapter','K, V','Token ảo','A và B'][i],15,ink,600):'')
+ })
+ put('methodBody',svg(330,230,s,a[i])+'<div><b>'+a[i]+'</b><p>'+b[i]+'</p><span class="legend"><i></i>Giữ nguyên　<i class="orange"></i>Cập nhật</span></div>')
+})
+function mat(){
+ let k=val('din'),d=val('dout'),r=2**val('rank'),a=val('alpha'),P=r*(k+d),s=a/r
+ put('rankN',r);put('alphaN',a)
+ function grid(x,w,h,c,fill){
+ let y=84-h/2,x0=x-w/2
+ return box(x0,y,w,h,fill,c,1)+arr(Math.round(w/10)-1,j=>path('M'+(x0+(j+1)*10)+' '+y+'v'+h,c,.6))+arr(Math.round(h/10)-1,j=>path('M'+x0+' '+(y+10*(j+1))+'h'+w,c,.6))
+ }
+ let w=[60,100,140][Math.log2(k/2048)],h=[60,100,140][Math.log2(d/2048)],u=10*(1+val('rank'))
+ let f=mobile()?21:17
+ put('matDraw',svg(580,211,grid(91,w,h,teal,'var(--panel-green)')+txt(91,192,'W₀  '+d+'×'+k,f)+txt(202,91,'+',30)+grid(292,u,h,rust,'var(--panel-orange)')+txt(292,192,'B  '+d+'×'+r,f)+txt(380,91,'×',28)+grid(487,w,u,rust,'var(--panel-orange)')+txt(487,192,'A  '+r+'×'+k,f),'Kích thước W₀, B và A. Hình vẽ theo tỷ lệ quy ước.'))
+ put('matInfo',stats([['r × (vào + ra)',fmt(P)],['Tỉ lệ học',fmt(100*P/k/d,3)+'%'],['Hệ số α/r',fmt(s)]])+'<div class="cal">A đưa x từ '+k+' về '+r+' chiều, B đưa về '+d+' chiều. Với BAx = [2, −4], phần cộng thêm là <b>['+fmt(2*s)+'   '+fmt(-4*s)+']</b>.</div>')
+}
+bind('rank alpha din dout',mat)
+$('loraReset').onclick=()=>{$('rank').value=3;$('alpha').value=16;$('din').value=$('dout').value=4096;mat()}
+bind('double',()=>{
+ let extra=$('double').checked?0.25390625:1
+ put('mem',[['BF16',32],['4 bit thô',8],['Kèm hệ số',8+extra]].map(([n,v])=>'<div class="bar">'+n+'<div><span style="width:'+v/32*100+'%"></span></div><b>'+fmt(v,3)+' MiB</b></div>').join('')+'<div class="note">Riêng hệ số chiếm '+fmt(extra,3)+' MiB. Chưa tính adapter, gradient và các giá trị trung gian.</div>')
+})
+bind('weight',()=>{
+ let ns=[-1,-.6962,-.5251,-.3949,-.2844,-.1848,-.091,0,.0796,.1609,.2461,.3379,.4407,.5626,.723,1],x=val('weight')/100,n=ns.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a),X=v=>300+270*v
+ put('weightN',fmt(x))
+ put('nf',svg(600,105,path('M30 50H570')+ns.map(v=>dot(X(v),50,v===n?9:5,v===n?rust:teal)).join('')+path('M'+X(x)+' 10V30L'+X(n)+' 40',rust,3)+[-1,0,1].map(v=>txt(X(v),88,v,22)).join(''),'16 mức NF4, vạch chỉ đến mức gần nhất'))
+ put('nfInfo','Mức gần nhất là <b>'+fmt(n)+'</b>. Sai số tuyệt đối sau khi làm tròn là <b>'+fmt(Math.abs(n-x))+'</b> (bảng NF4 làm tròn 4 chữ số).')
+})
+function tiny(){
+ let x=val('v1'),y=val('v2'),m=(a,b,c,d)=>'<span class="matrix"><span>'+a+'</span><span>'+b+'</span><span>'+c+'</span><span>'+d+'</span></span>'
+ put('v1N',x);put('v2N',y)
+ put('tinyEq','<span>'+x+' '+m(1,0,0,1)+'</span> <span>'+(y<0?'−':'+')+' '+Math.abs(y)+' '+m(0,2,1,0)+'</span> <span>= '+m(x,2*y,y,x)+'</span>')
+}
+bind('v1 v2',tiny);$('tinyReset').onclick=()=>{$('v1').value=3;$('v2').value=-1;tiny()}
+bind('groups',()=>{
+ let g=val('groups');put('groupsN',g);put('tying',svg(570,78,arr(6,j=>box(95*j+4,2,82,58,'var(--panel)',teal)+txt(j*95+45,26,'M'+(j+1),18)+txt(j*95+45,50,'v'+(j%g+1),20,teal,700)),'Các mô-đun và vector dùng chung')+'Mỗi vector có 64 hệ số. Tổng cộng <b>'+g+' × 64 = '+64*g+'</b> tham số học.')
+})
+tab('mix',['A. 30%','B. 36,6%','C. 42,5%','D. 44,4%','E. 60%'],i=>{
+ put('mixOut','<b>'+(i==2?'Đúng rồi.':'Hãy kiểm tra lại tỉ lệ cồn.')+'</b> Hai dung dịch có 1/4 = 25% và 3/5 = 60% cồn. Vì trộn hai thể tích bằng nhau, lấy trung bình (25% + 60%)/2 = <b>42,5% (C)</b>.'+[25,60,42.5].map((v,j)=>'<div class="bar">'+['Bình 1','Bình 2','Hỗn hợp'][j]+'<div><span style="width:'+v+'%"></span></div><b>'+fmt(v)+'% cồn</b></div>').join(''))
+},-1)
+let tokenMode=0;tab('maskTabs',['Đúng vị trí','Nhãn lệch','Thiếu đáp án'],i=>{
+ tokenMode=i;let ids=['BOS','Đề','A–D','Trả lời','C','EOS'],labels=[['−100','−100','−100','−100','C','EOS'],['BOS','C','−100','−100','−100','−100'],ids][i]
+ if(i)ids.splice(4,2,...(i==1?['PAD','PAD']:[]))
+ let h=['<b>Thấy toàn bộ câu hỏi.</b> Khi dự đoán C, mô hình đã đọc đến “Trả lời”. Nhãn −100 bỏ qua loss trên đề, nhưng các token đó vẫn làm ngữ cảnh. Mô hình tự dịch một vị trí khi tính loss.','<b>Chỉ thấy BOS.</b> Notebook Transformers mã hóa nhãn riêng rồi đặt C ngay ở vị trí thứ hai. Sau khi dịch nhãn, mô hình phải đoán C trước khi đọc câu hỏi. Dùng Seq2SeqTrainer không làm Llama trở thành encoder–decoder.','<b>Không có C làm mục tiêu.</b> Notebook Unsloth tính biến answer rồi quên ghép vào text. Dù loss trên đề có giảm, mô hình vẫn thiếu ví dụ về cách trả lời.'][i]
+ let tokenSvg=svg(610,182,txt(8,64,'Đầu vào',17,muted,600,'start')+txt(8,134,'Nhãn',17,muted,600,'start')+ids.map((v,j)=>{let x=100+84*j,seen=j<(i==1?1:4),target=labels[j]=='C'
+ return box(x,36,78,45,seen?'var(--panel-green)':'var(--panel)',seen?teal:'var(--outline)')+txt(x+39,64,v,18)+box(x,106,78,45,target?'var(--panel-orange)':'var(--panel)',target?rust:'var(--outline)')+txt(x+39,135,labels[j],18,target?rust:muted,target?700:400)+(target?path('M'+(x-45)+' 82L'+(x+39)+' 104l-10 -9m10 9l-14 2',rust,2):'')}).join(''),'Vị trí token và nhãn')
+ if(mobile()) tokenSvg='<div class="tokens">'+['<b>Vị trí</b><b>Đầu vào</b><b>Nhãn</b>',...ids.map((v,j)=>'<span>'+(j+1)+'</span><span class="'+(j<(i==1?1:4)?'seen':'')+'">'+v+'</span><span class="'+(labels[j]=='C'?'target':'')+'">'+labels[j]+'</span>')].join('')+'</div>'
+ put('tokenDraw',tokenSvg+'<p class="note">Màu xanh đánh dấu ngữ cảnh có trước nhãn cần đoán. Màu cam chỉ nhãn C.</p>'+h)
+})
+let opts=['SFTConfig','SFTTrainer','AutoModelForCausalLM.from_pretrained','LoraConfig','get_peft_model']
+function blanks(){
+ put('exercise',['return','return','lora_base_model =','lora_config =','lora_model ='].map((v,i)=>'<label>'+v+' <select aria-label="Chỗ trống '+(i+1)+'"><option value="">Chọn hàm…</option>'+[4,1,3,0,2].map(j=>'<option value="'+j+'">'+opts[j]+'</option>').join('')+'</select> (… )<small></small></label>').join(''))
+ put('codeScore','')
+}
+blanks()
+$('clearCode').onclick=blanks
+$('exercise').onchange=e=>{e.target.nextElementSibling.textContent='';put('codeScore','')}
+$('checkCode').onclick=()=>{
+ let score=0
+ document.querySelectorAll('#exercise select').forEach((e,i)=>{
+ let ok=e.value===String(i);if(ok)score++
+ e.nextElementSibling.innerHTML=(ok?'<b class="ok-m">Đúng. </b>':'<b class="x-m">Chưa đúng. </b>')+['Đặt các siêu tham số huấn luyện.','Tạo đối tượng điều phối vòng huấn luyện.','Nạp checkpoint cho causal LM.','Khai báo rank, alpha và lớp đích của LoRA.','Gắn cấu hình PEFT vào mô hình nền.'][i]
+ })
+ put('codeScore',score+' / 5 dòng đúng')
+}
+let metric=0,models=['LoRA','QLoRA','TinyLoRA'],colors=[teal,'var(--chart-orange)','var(--chart-purple)']
+function chart(){
+ let at=val('step')-1,z=$('zoom').checked,w=mobile()?380:750,h=mobile()?244:286,X=j=>49+j*(w-69)/5
+ let ys=RUNS.map(run=>run.map(p=>metric===2?Math.exp(p[2]):p[metric===0?2:1]))
+ let low=metric===2?2.5:1,high=metric===2?(z?3.5:8):z?1.25:2.25,Y=v=>h-35-(v-low)/(high-low)*(h-55)
+ let s=arr(6,j=>{let v=low+(high-low)*j/5,y=Y(v);return path('M49 '+y+'H'+(w-20),'var(--grid)',1)+txt(40,y+4,fmt(v,2),13,muted,500,'end')+txt(X(j),h-9,(j+1)*40,14,j===at?teal:muted,j===at?750:400)})
+ s+=path('M'+X(at)+' 15V'+(h-35),muted,1.4,'stroke-dasharray="3 4"')
+ let active=ys.slice(0,z?2:3)
+ active.forEach((line,i)=>{
+ let c=colors[i];s+=path('M'+line.map((v,j)=>X(j)+' '+Y(v)).join('L'),c,2.6,i==1?'stroke-dasharray="7 4"':'')
+ line.forEach((v,j)=>{let r=at===j?6:3.5,x=X(j),y=Y(v);s+=i==1?box(x-r,y-r,2*r,2*r,c,c,1):i==2?'<polygon points="'+x+','+(y-r-1)+' '+(x+r)+','+(y+r)+' '+(x-r)+','+(y+r)+'" fill="'+c+'"/>':dot(x,y,r,c)})
+ })
+ put('plot',svg(w,h,s,'Biểu đồ theo bước huấn luyện. Chọn một mốc bằng thanh trượt để đọc số liệu.'))
+ $('scores').classList.toggle('duo',z);put('scores',stats(active.map((l,i)=>['<span style="color:'+colors[i]+'">'+['●','■','▲'][i]+' '+models[i]+'</span>',fmt(l[at],6)])))
+ put('stepN',(at+1)*40)
+ put('insight','Ở bước '+(at+1)*40+', '+['eval loss','train loss','perplexity'][metric]+' của QLoRA cao hơn LoRA <b>'+fmt(ys[1][at]-ys[0][at],6)+'</b>.'+(z?' Đã ẩn TinyLoRA và thu hẹp trục dọc.':''))
+}
+tab('metrics',['Eval loss','Train loss','Perplexity'],i=>{metric=i;chart()})
+bind('step zoom',chart)
+$('plot').onclick=e=>{let b=$('plot').getBoundingClientRect(),w=mobile()?380:750;$('step').value=1+Math.round(((e.clientX-b.left)*w/b.width-49)*5/(w-69));chart()}
+put('rawtable','<table><thead><tr><th>Chỉ số</th>'+arr(6,j=>'<th>'+(j+1)*40+'</th>')+'</tr></thead><tbody>'+arr(6,i=>{let k=i%3;return '<tr><td>'+models[k]+(i<3?' train':' eval')+'</td>'+RUNS[k].map(p=>'<td>'+fmt(p[i<3?1:2],6)+'</td>').join('')+'</tr>'})+'</tbody></table>')
+function setupSlides(slides, lessonKey) {
+  if (!slides.length) return
+  const panel=$('reader'), image=$('pageImg'), viewport=$('canvasSlide'), page=$('page')
+  const main=document.querySelector('main'), side=document.querySelector('aside'), book=side.querySelector('.book')
+  const small=matchMedia('(max-width:1000px)')
+  const key='slides.v2.'+lessonKey+'.'+slides.length
+  const valid=n=>Number.isInteger(n) && n>=1 && n<=slides.length
+  let current=1, zoom=100, opener=null, original=null, openY=0, dragging=null, visited=false
+  const positions=new Map()
+  let saved
+  try { saved=JSON.parse(localStorage.getItem(key)) } catch {}
+  if(saved && valid(saved.page)){
+    current=saved.page; visited=true
+    if(Number.isFinite(saved.zoom) && saved.zoom>=50 && saved.zoom<=400) zoom=saved.zoom
+  }
+  $('nSlides').textContent=slides.length
+  page.replaceChildren(...slides.map((_,i)=>new Option(i+1,i+1)))
+  book.setAttribute('data-resume','')
+  book.removeAttribute('data-slide')
+  const resume=$('resumeSlide')
+  function syncResume(){
+    if(!visited)return
+    book.innerHTML='Mở lại slide '+current+' <span>↗</span>'
+    resume.textContent='Mở lại slide '+current
+    resume.hidden=panel.open
+  }
+  syncResume()
+  function save(){
+    try { localStorage.setItem(key,JSON.stringify({page:current,zoom})) } catch {}
+    syncResume()
+  }
+
+  // Only link references to pages present in this lesson, never code or existing links.
+  const pattern=/\bslides?(?:\s+PDF)?(?:\s+trang)?\s*#?\s*\d+(?!\d|[.,]\d)(?:(?:\s*[-–—,/]\s*|\s+(?:và|đến|tới|and)\s+)\d+(?!\d|[.,]\d))*/gi
+  function linkNode(node){
+    if(!node.parentElement || node.parentElement.closest('a,button,pre,code,svg,script,style,input,textarea,select,summary,[data-no-slides],[contenteditable]'))return
+    const str=node.data
+    if(!/slide/i.test(str))return
+    let pos=0
+    const fragment=document.createDocumentFragment()
+    for(const ref of str.matchAll(pattern)){
+      for(const num of ref[0].matchAll(/\d+/g)){
+        const n=Number(num[0])
+        if(!valid(n))continue
+        const start=ref.index+(num.index===ref[0].search(/\d/)?0:num.index)
+        const end=ref.index+num.index+num[0].length
+        fragment.append(str.slice(pos,start))
+        const link=document.createElement('a')
+        link.className='slide-ref';link.href='#reader';link.dataset.slide=n
+        link.setAttribute('aria-controls','reader')
+        link.setAttribute('aria-label','Mở slide '+n)
+        link.title='Mở slide '+n+' trong bảng bên phải'
+        link.textContent=str.slice(start,end)
+        fragment.append(link);pos=end
+      }
+    }
+    if(pos){fragment.append(str.slice(pos));node.replaceWith(fragment)}
+  }
+  function findRefs(root){
+    if(root.nodeType===3){linkNode(root);return}
+    if(root.nodeType!==1||root.closest('svg,a,button,code,pre'))return
+    const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
+    const nodes=[]
+    while(walk.nextNode())nodes.push(walk.currentNode)
+    nodes.forEach(linkNode)
+  }
+  findRefs(main)
+  new MutationObserver(records=>{
+    for(const change of records) for(const node of change.addedNodes){
+      if(node.isConnected)findRefs(node)
+    }
+  }).observe(main,{childList:true,subtree:true})
+
+  // Keep the reading anchor in place during column reflow. Restore exact pixels on exit
+  // unless the learner deliberately moved to a different paragraph in the meantime.
+  function anchor(preferred){
+    const candidates=[...main.querySelectorAll('h1,h2,h3,p,details>summary,.lab,pre,table,.formula,.kicker')]
+    const visible=e=>e.getBoundingClientRect().height>0 && e.getBoundingClientRect().bottom>70 && e.getBoundingClientRect().top<innerHeight
+    const el=preferred&&main.contains(preferred)&&visible(preferred)?preferred:candidates.find(visible)
+    return {el,top:el?.getBoundingClientRect().top,y:window.scrollY}
+  }
+  function restore(a,exact){
+    const y=exact || !a.el?.isConnected ? a.y : window.scrollY+a.el.getBoundingClientRect().top-a.top
+    window.scrollTo({top:y,behavior:'instant'})
+  }
+  function background(){
+    const block=panel.open&&(small.matches||panel.classList.contains('wide'))
+    main.inert=block;side.inert=block
+    panel.setAttribute('aria-modal',String(block))
+  }
+  function highlight(){
+    main.querySelectorAll('a.slide-ref').forEach(a=>{
+      if(panel.open && Number(a.dataset.slide)===current)a.setAttribute('aria-current','true')
+      else a.removeAttribute('aria-current')
+    })
+  }
+  function keepView(){
+    if(!panel.open || !image.naturalWidth || !viewport.clientWidth)return
+    positions.set(current,{zoom,x:viewport.scrollLeft,y:viewport.scrollTop})
+  }
+  function restoreView(){
+    size(true)
+    const point=positions.get(current)
+    if(point && point.zoom===zoom){
+      viewport.scrollLeft=point.x
+      viewport.scrollTop=point.y
+    }
+  }
+  function closePanel(){
+    if(!panel.open)return
+    keepView()
+    const same=Math.abs(scrollY-openY)<2
+    const a=same?original:anchor()
+    panel.close()
+    document.documentElement.classList.remove('slide-wide')
+    panel.classList.remove('wide')
+    document.body.classList.remove('with-slides')
+    background()
+    syncResume()
+    highlight()
+    if(same && opener?.isConnected)opener.focus({preventScroll:true})
+    restore(a,same)
+  }
+
+  function size(center=true){
+    if(!panel.open || !image.naturalWidth)return
+    const w=viewport.clientWidth,h=viewport.clientHeight
+    const cx=(viewport.scrollLeft+w/2)/Math.max(1,viewport.scrollWidth)
+    const cy=(viewport.scrollTop+h/2)/Math.max(1,viewport.scrollHeight)
+    const fit=Math.min(w-12,(h-12)*image.naturalWidth/image.naturalHeight)
+    image.style.width=Math.max(10,fit*zoom/100)+'px'
+    viewport.scrollLeft=(center ? 0.5 : cx)*viewport.scrollWidth-w/2
+    viewport.scrollTop=(center ? 0.5 : cy)*viewport.scrollHeight-h/2
+    viewport.classList.toggle('pannable',viewport.scrollWidth>w+1||viewport.scrollHeight>h+1)
+  }
+  function setZoom(n){
+    zoom=Math.min(400,Math.max(50,n))
+    $('scaleSlide').textContent=zoom+'%'
+    $('zoomOut').disabled=zoom<=50
+    $('zoomSlide').disabled=zoom>=400
+    size(zoom===100)
+    save()
+  }
+  function thumbs(){
+    const strip=$('slideStrip')
+    const begin=Math.max(1,Math.min(current-2,slides.length-4))
+    strip.replaceChildren()
+    for(let i=begin;i<=Math.min(begin+4,slides.length);i++){
+      const b=document.createElement('button'), mini=new Image()
+      mini.src=slides[i-1];mini.alt=''
+      b.setAttribute('aria-label','Xem slide '+i)
+      if(i===current)b.setAttribute('aria-current','page')
+      b.append(mini,String(i))
+      b.onclick=()=>{show(i);strip.querySelector('[aria-current=page]').focus({preventScroll:true})}
+      strip.append(b)
+    }
+  }
+  function show(n,trigger){
+    if(!valid(n))return
+    const opening=!panel.open
+    if(!opening)keepView()
+    if(opening){
+      opener=trigger || document.activeElement
+      original=anchor(opener)
+      panel.show()
+      document.body.classList.add('with-slides')
+      background()
+      restore(original,small.matches)
+      openY=scrollY
+      $('wideSlide').setAttribute('aria-pressed','false')
+      $('wideSlide').textContent='Mở rộng'
+      $('close').focus({preventScroll:true})
+    }
+    current=n;visited=true
+    page.value=n
+    $('prev').disabled=n===1
+    $('next').disabled=n===slides.length
+    image.alt='Slide '+n+' · '+document.title
+    if(image.dataset.page!==String(n)){
+      image.dataset.page=n
+      image.onload=restoreView
+      image.src=slides[n-1]
+    }
+    thumbs()
+    highlight()
+    setZoom(zoom)
+    restoreView()
+  }
+
+  document.addEventListener('click',e=>{
+    const trigger=e.target.closest('[data-slide],[data-resume],#resumeSlide')
+    if(!trigger)return
+    const n=trigger.hasAttribute('data-slide')?Number(trigger.dataset.slide):current
+    if(!valid(n))return
+    e.preventDefault()
+    show(n,trigger)
+  })
+  $('close').onclick=closePanel
+  $('prev').onclick=()=>show(current-1)
+  $('next').onclick=()=>show(current+1)
+  page.onchange=()=>show(Number(page.value))
+  $('zoomOut').onclick=()=>setZoom(zoom-25)
+  $('zoomSlide').onclick=()=>setZoom(zoom+25)
+  $('fitSlide').onclick=()=>setZoom(100)
+  $('wideSlide').onclick=()=>{
+    const wide=panel.classList.toggle('wide')
+    document.documentElement.classList.toggle('slide-wide',wide)
+    $('wideSlide').setAttribute('aria-pressed',String(wide))
+    $('wideSlide').textContent=wide?'Thu gọn':'Mở rộng'
+    background()
+    size()
+  }
+  image.onclick=e=>{
+    if(e.detail>1 || zoom>100)return
+    const r=image.getBoundingClientRect()
+    const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
+    setZoom(200)
+    viewport.scrollLeft=x*image.clientWidth-viewport.clientWidth/2
+    viewport.scrollTop=y*image.clientHeight-viewport.clientHeight/2
+  }
+  viewport.addEventListener('wheel',e=>{
+    if(e.ctrlKey){e.preventDefault();setZoom(zoom+(e.deltaY<0?25:-25))}
+  },{passive:false})
+  viewport.onpointerdown=e=>{
+    if(e.pointerType==='touch'||e.button!==0||e.target!==image||!viewport.classList.contains('pannable'))return
+    dragging={x:e.clientX+viewport.scrollLeft,y:e.clientY+viewport.scrollTop}
+    viewport.setPointerCapture(e.pointerId)
+    viewport.classList.add('panning')
+  }
+  viewport.onpointermove=e=>{
+    if(!dragging)return
+    viewport.scrollLeft=dragging.x-e.clientX
+    viewport.scrollTop=dragging.y-e.clientY
+  }
+  viewport.onlostpointercapture=()=>{dragging=null;viewport.classList.remove('panning')}
+  document.addEventListener('keydown',e=>{
+    if(!panel.open||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey)return
+    if(e.key==='Escape'){e.preventDefault();closePanel();return}
+    if(e.target.closest('input,textarea,select,[contenteditable]'))return
+    if(e.key==='ArrowLeft')show(current-1)
+    else if(e.key==='ArrowRight')show(current+1)
+    else if(['+','='].includes(e.key))setZoom(zoom+25)
+    else if(e.key==='-')setZoom(zoom-25)
+    else if(e.key==='0')setZoom(100)
+    else return
+    e.preventDefault()
+  })
+  new ResizeObserver(()=>size(false)).observe(viewport)
+  small.addEventListener('change',background)
+}
+
+setupSlides(SLIDES,'peft-mcqa')
+window.addEventListener('resize',()=>{model(mode);mat();chart();$('maskTabs').children[tokenMode].click()})
+let lastNav=''
+function navActive(){
+ let a=document.querySelector('#toc .current')
+ if(a&&lastNav!==a.hash){lastNav=a.hash;if(innerWidth<=900||document.body.classList.contains("with-slides"))$('toc').scrollLeft=a.offsetLeft-16}
+}
+window.addEventListener('scroll',navActive,{passive:true});window.addEventListener('load',navActive)
+
+const calc=[
+['A có kích thước 8 × 4.096 và x là vector cột 4.096 chiều. Ax có kích thước nào?',['4.096 × 8','4.096 × 1','8 × 4.096','8 × 1'],'Hai chiều bên trong trùng nhau nên kết quả giữ 8 hàng của A và 1 cột của x.','lora'],
+['LoRA với W₀ kích thước 4.096 × 4.096 và r = 8 học bao nhiêu tham số?',['16.384','32.768','65.536','131.072'],'Cộng hai ma trận lại theo số phần tử, ta được 8 × (4.096 + 4.096) = 65.536.','lora'],
+['Với r = 8, α = 16 và BAx = [2, −4], phần cộng thêm Δy là bao nhiêu?',['[2, −4]','[4, −8]','[8, −16]','[1, −2]'],'Hệ số α/r bằng 2 nên cả hai phần tử đều gấp đôi.','lora'],
+['Lưu 4.096 × 4.096 trọng số ở 4 bit chiếm bao nhiêu bộ nhớ nếu bỏ qua phần phụ?',['8 MiB','4 MiB','16 MiB','32 MiB'],'16.777.216 × 0,5 byte = 8.388.608 byte, tức 8 MiB.','qlora'],
+['QLoRA có chiều vào 2.048, chiều ra 4.096, r = 8. Adapter học bao nhiêu tham số?',['24.576','32.768','65.536','49.152'],'Nén mô hình nền giữ nguyên kích thước adapter. Tính 8 × (2.048 + 4.096).','qlora'],
+['Wq có 4.096 hàng và 2.048 cột, x là vector cột 2.048 chiều. Kích thước đầu ra của lớp QLoRA là gì?',['8 × 1','2.048 × 1','4.096 × 1','4.096 × 2.048'],'Cả nhánh nền và nhánh BA đều xuất vector cột 4.096 chiều nên cộng được với nhau.','qlora'],
+['U là 4.096 × 2, R là 2 × 2, Vᵀ là 2 × 4.096. Với x là vector cột, mỗi kết quả Vᵀx, RVᵀx và URVᵀx có kích thước nào?',['2×1, 2×1, 4.096×1','4.096×1, 2×1, 4.096×1','2×1, 4.096×1, 4.096×1','2×4.096, 2×2, 4.096×2'],'Vᵀ nén xuống hai chiều, R giữ hai chiều rồi U chiếu lên 4.096 chiều.','tiny'],
+['Sáu mô-đun TinyLoRA có sáu vector riêng, mỗi vector 64 hệ số. Tổng cộng học bao nhiêu?',['64','128','384','768'],'Mỗi mô-đun học riêng nên cần 6 × 64 = 384 hệ số.','tiny'],
+['Sáu mô-đun dùng chung hoàn toàn một vector 64 hệ số. Tổng cộng học bao nhiêu?',['64','128','384','768'],'Chỉ có một vector độc lập dù được dùng ở sáu nơi.','tiny'],
+['Nếu P₁ là ma trận đơn vị và P₂ = [[0, 2], [1, 0]], R = 3P₁ − P₂ bằng bao nhiêu?',['[[3, 2], [1, 3]]','[[3, −2], [−1, 3]]','[[−3, 2], [1, −3]]','[[1, −2], [−1, 1]]'],'Phần đường chéo giữ giá trị 3, hai phần tử ngoài đường chéo đổi dấu.','tiny']
+].map((q,i)=>[...q,'ABCD'.indexOf(KEY[i])])
+const theory=[
+['Khi đóng băng W₀, mô hình còn dùng nó để làm gì?',['Không dùng nữa','Tính đầu ra của nhánh chính','Thay thế nhãn','Chỉ lưu trạng thái Adam'],'Đóng băng giữ trọng số cố định trong khi chúng vẫn tham gia tính toán.','start',1],
+['Phương pháp nào chỉ ghép vector học được ở đầu chuỗi embedding?',['Prefix tuning','Subset','Prompt tuning','LoRA'],'Prefix đưa key và value vào nhiều lớp, còn prompt tuning bắt đầu từ embedding đầu vào.','methods',2],
+['Vì sao tránh đặt cả A và B bằng 0 khi khởi tạo LoRA?',['Gradient của cả hai đều bằng 0','Tốn thêm bộ nhớ','Rank sẽ tăng','Mô hình tự chuyển sang 4 bit'],'Gradient đi tới mỗi ma trận có chứa ma trận còn lại.','lora',0],
+['Phần nào được nén thêm trong double quantization?',['Câu hỏi','Token đáp án','Ma trận A và B','Hệ số lượng tử của từng khối'],'Các hệ số cũng chiếm bộ nhớ, nén chúng giúp giảm phần phụ.','qlora',3],
+['TinyLoRA cập nhật trực tiếp thành phần nào?',['U và V','Vector v','Toàn bộ Pᵢ','W₀'],'Các ma trận chiếu cố định được trộn bằng hệ số trong v.','tiny',1],
+['Nếu muốn chấm loss chỉ trên đáp án, nhãn phần đề nên là gì?',['−100','0','EOS','BOS'],'−100 đánh dấu vị trí được bỏ qua khi tính loss. Đề vẫn có mặt trong đầu vào.','mcqa',0],
+['Vì sao nên giải mã lại một mẫu đã cắt ở 128 token?',['Để tính rank','Để đổi loại GPU','Để kiểm tra còn đáp án và EOS hay không','Để tăng batch'],'Một lời giải dài có thể bị cắt trước kết luận.','code',2],
+['Eval loss thấp hơn cho phép kết luận gì trong lần chạy này?',['Chắc chắn chọn đúng nhiều câu hơn','Dùng ít VRAM hơn','Suy luận nhanh hơn','Dự đoán token trên tập đánh giá tốt hơn theo loss'],'Muốn so sánh độ chính xác trắc nghiệm cần chấm riêng các chữ cái kết quả.','results',3]]
+let sets=[calc,theory],which=0
+const fresh=i=>({list:sets[i].map((_,j)=>j),ans:{},pos:0})
+let states=[fresh(0),fresh(1)]
+try{let a=JSON.parse(localStorage.getItem('peftMCQA.v3'));if(a&&a.length==2)states=a}catch{}
+function renderQuiz(){
+ let s=states[which],list=s.list,idx=list[s.pos],n=list.length,answers=s.ans,qs=sets[which],done=list.filter(i=>i in answers),wrong=done.filter(i=>answers[i]!=qs[i][4]),score=done.length-wrong.length
+ let total=states.reduce((a,v)=>a+Object.keys(v.ans).length,0)
+ put('qStat','Đã trả lời '+total+' / 18 câu')
+ try{localStorage.setItem('peftMCQA.v3',JSON.stringify(states))}catch{}
+ if(idx===undefined){
+ put('quiz','<h3>Bạn trả lời đúng '+score+' / '+n+' câu.</h3>'+(wrong.length?'<button id="redo">Ôn lại '+wrong.length+' câu sai</button>':'<p>Bạn đã hoàn thành bộ câu hỏi này.</p>')+' <button id="review">Xem lại lời giải</button>')
+ if(wrong.length)$('redo').onclick=()=>{wrong.forEach(i=>delete answers[i]);s.list=wrong;s.pos=0;renderQuiz()}
+ $('review').onclick=()=>{s.pos=0;renderQuiz()};return
+ }
+ let [q,opts,why,id,key]=qs[idx],answered=idx in answers
+ put('quiz','<div class="row spread note"><span>Câu '+(s.pos+1)+' / '+n+'</span><span>Đúng '+score+' / '+done.length+' câu đã làm</span></div><h3>'+q+'</h3>'+opts.map((o,j)=>'<button class="choice '+(answered?(key===j?'good':answers[idx]===j?'bad':''):'')+'" '+(answered?'disabled':'')+'><b>'+'ABCD'[j]+'</b><span>'+o+'</span></button>').join('')+'<div role="status">'+(answered?'<div class="cal"><b>'+(answers[idx]===key?'Chính xác.':'Đáp án đúng là '+'ABCD'[key]+'.')+'</b> '+why+' <a href="#s-'+id+'">Ôn lại bài</a></div>':'')+'</div><div class="row spread"><button id="qPrev" '+(!s.pos?'disabled':'')+'>← Câu trước</button><button id="qNext" class="primary" '+(!answered?'disabled':'')+'>'+(s.pos+1===n?'Xem kết quả':'Câu tiếp →')+'</button></div>')
+ document.querySelectorAll('.choice').forEach((b,j)=>b.onclick=()=>{answers[idx]=j;renderQuiz();$('qNext').focus({preventScroll:true})})
+ $('qPrev').onclick=()=>{s.pos--;renderQuiz()};$('qNext').onclick=()=>{s.pos++;renderQuiz()}
+}
+tab('quizTypes',['Tính toán · 10','Lý thuyết · 8'],i=>{which=i;renderQuiz()})
+$('retry').onclick=()=>{states[which]=fresh(which);renderQuiz()}
+
+
+
+
+tab('oneStep',['1. Khởi tạo','2. Cập nhật B','3. Gộp trọng số'],j=>{
+ let p=[
+ ['B = [0, 0]ᵀ','A lấy hiệu hai thành phần, nên Ax = 2 − 1 = 1. Vì B bằng 0, nhánh phụ vẫn trả về [0, 0]ᵀ.'],
+ ['B = [1, −2]ᵀ','Giả sử một bước học đã thay đổi B. Nhánh phụ cho B(Ax) = [1, −2]ᵀ, cộng vào kết quả ban đầu [2, 1]ᵀ.'],
+ ['W = [[2, −1], [−2, 3]]','Tính trước W = W₀ + BA. Hàng đầu cho 2 × 2 − 1 = 3. Hàng dưới cho −2 × 2 + 3 = −1. Kết quả trùng với lúc chạy hai nhánh.']
+ ][j]
+ put('oneOut','<div class="formula">'+p[0]+'</div><p>'+p[1]+'</p><b>Đầu ra y = '+(j?'[3, −1]ᵀ':'[2, 1]ᵀ')+'</b>')
+})
+
+</script></body>
+</html>
